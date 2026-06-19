@@ -1,0 +1,933 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs,array,tabularx}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{ragged2e}
+\graphicspath{{figures/}}
+
+\definecolor{usydred}{HTML}{E64626}
+\definecolor{navy}{HTML}{0B233F}
+\definecolor{midgray}{HTML}{4B5563}
+\definecolor{lightgray}{HTML}{F4F6F8}
+\definecolor{linegray}{HTML}{CBD5E1}
+\definecolor{softblue}{HTML}{E8F1F8}
+\definecolor{softgreen}{HTML}{EAF7EF}
+\definecolor{softred}{HTML}{FDECEA}
+
+\setbeamercolor{normal text}{fg=navy,bg=white}
+\setbeamercolor{structure}{fg=usydred}
+\setbeamercolor{frametitle}{fg=navy,bg=white}
+\setbeamercolor{title}{fg=navy,bg=white}
+\setbeamercolor{block title}{fg=white,bg=navy}
+\setbeamercolor{block body}{fg=navy,bg=lightgray}
+\setbeamercolor{alerted text}{fg=usydred}
+\setbeamerfont{frametitle}{series=\bfseries,size=\Large}
+\setbeamerfont{title}{series=\bfseries,size=\huge}
+\setbeamerfont{block title}{series=\bfseries,size=\normalsize}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\color{usydred}$\blacktriangleright$}
+\setbeamertemplate{itemize subitem}{\color{navy}$\circ$}
+\setbeamertemplate{enumerate item}{\color{usydred}\insertenumlabel.}
+
+\setbeamertemplate{footline}{%
+  \leavevmode%
+  \hbox{%
+    \begin{beamercolorbox}[wd=.76\paperwidth,ht=2.8ex,dp=1.2ex,leftskip=1.5em]{author in head/foot}%
+      \color{midgray}\scriptsize Generative AI in Operations Management \hspace{1em} | \hspace{1em}\insertsectionhead
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.24\paperwidth,ht=2.8ex,dp=1.2ex,rightskip=1.5em plus1fil]{date in head/foot}%
+      \hfill\color{midgray}\scriptsize Page \insertframenumber{} / \inserttotalframenumber
+    \end{beamercolorbox}%
+  }%
+  \vskip0pt%
+}
+
+\hypersetup{pdftitle={},pdfauthor={},pdfsubject={},pdfkeywords={Generative AI, Large Language Models, Operations Management, RAG, Agents, Vending-Bench}}
+
+\DeclareMathOperator{\softmax}{softmax}
+\newcommand{\takeaway}[1]{\begin{block}{Takeaway}#1\end{block}}
+\newcommand{\eqbox}[1]{\begin{center}\fcolorbox{linegray}{softblue}{\parbox{.88\linewidth}{\centering #1}}\end{center}}
+\newcommand{\warnbox}[1]{\begin{center}\fcolorbox{usydred}{softred}{\parbox{.88\linewidth}{#1}}\end{center}}
+\newcommand{\goodbox}[1]{\begin{center}\fcolorbox{linegray}{softgreen}{\parbox{.88\linewidth}{#1}}\end{center}}
+\newcommand{\fig}[2]{\begin{center}\includegraphics[width=#1\linewidth,height=.54\textheight,keepaspectratio]{#2}\end{center}}
+\newcommand{\smallcite}[1]{\vspace{2pt}\hfill{\tiny\color{midgray}#1}}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+
+\tikzset{
+  flowbox/.style={draw=navy,rounded corners=2pt,fill=lightgray,minimum height=8mm,minimum width=22mm,align=center,inner sep=4pt,font=\small},
+  flowboxblue/.style={draw=navy,rounded corners=2pt,fill=softblue,minimum height=8mm,minimum width=22mm,align=center,inner sep=4pt,font=\small},
+  flowboxred/.style={draw=usydred,rounded corners=2pt,fill=softred,minimum height=8mm,minimum width=22mm,align=center,inner sep=4pt,font=\small},
+  flowboxgreen/.style={draw=navy,rounded corners=2pt,fill=softgreen,minimum height=8mm,minimum width=22mm,align=center,inner sep=4pt,font=\small},
+  flowarrow/.style={-{Latex[length=2.2mm]},very thick,draw=usydred},
+  token/.style={draw=navy,rounded corners=1pt,fill=white,minimum height=6.5mm,inner xsep=4pt,align=center,font=\scriptsize},
+  tokenhi/.style={token,fill=softblue}
+}
+
+\begin{document}
+
+% 1
+\begin{frame}[plain]
+\vspace{0.6em}
+\begin{center}
+{\Huge\bfseries Generative AI and LLM Systems\\[0.15em] in Operations Management}
+\vspace{0.9em}
+\includegraphics[width=.76\linewidth,height=.46\textheight,keepaspectratio]{control_room.png}
+\vspace{0.8em}
+\eqbox{Language probabilities $\rightarrow$ useful outputs $\rightarrow$ controlled operational workflows}
+\end{center}
+\end{frame}
+
+% 2
+\section{Module roadmap}
+\begin{frame}{How the session is organised}
+\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\begin{block}{Part 1 - language models}
+\begin{itemize}
+  \item Tokens, vocabulary, and next-token prediction.
+  \item Language probability and why LLMs resemble large classification models.
+  \item Training with cross-entropy and generating one token at a time.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.48\linewidth}
+\begin{block}{Part 2 - LLM systems in OM}
+\begin{itemize}
+  \item Limitations: hallucination, stale data, weak state tracking, and security.
+  \item RAG, tools, skills, scaffolds, and agents.
+  \item OM examples and the Vending-Bench case study.
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 3
+\section{What GenAI changes in OM}
+\begin{frame}{What is generative AI?}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.53\linewidth}
+\begin{block}{Plain-language definition}
+Generative AI creates new outputs: text, code, plans, summaries, tables, conversations, or structured documents.
+\end{block}
+\begin{itemize}
+\setlength{\itemsep}{7pt}
+  \item In OM, the value is usually not creativity alone.
+  \item The value is turning messy operational information into structured, reviewable work.
+  \item Most useful systems combine generation with search, tools, workflow rules, and human review.
+\end{itemize}
+\end{column}
+\begin{column}{.43\linewidth}
+\fig{1.0}{om_use_cases.png}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 4
+\begin{frame}{What is a large language model?}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.55\linewidth}
+\begin{block}{Core idea}
+A large language model is trained to predict what token is likely to come next, given the tokens already in the context.
+\end{block}
+\begin{itemize}
+\setlength{\itemsep}{7pt}
+  \item It learns from huge collections of text and other data.
+  \item It outputs a probability distribution over possible next tokens.
+  \item It repeats this prediction many times to generate an answer.
+\end{itemize}
+\end{column}
+\begin{column}{.41\linewidth}
+\fig{1.0}{llm_engine.png}
+\end{column}
+\end{columns}
+\eqbox{Prompt + context $\rightarrow$ next-token probabilities $\rightarrow$ generated response}
+\end{frame}
+
+% 5
+\section{Language modeling as classification}
+\begin{frame}{Tokens: the basic units an LLM reads}
+\small
+\begin{block}{A token is a small text unit}
+A token may be a word, part of a word, punctuation, a number, or a space pattern. The model works with token IDs, not raw words.
+\end{block}
+\begin{center}
+\begin{tikzpicture}[x=1.0cm,y=0.85cm]
+  \node[flowboxblue,minimum width=5.0cm] at (2.5,1.8) {Raw text: \texttt{late shipment}};
+  \node[tokenhi] at (0.8,0.35) {late};
+  \node[token] at (2.4,0.35) { ship};
+  \node[tokenhi] at (4.1,0.35) {ment};
+  \draw[flowarrow] (2.5,1.3)--(2.5,0.8);
+\end{tikzpicture}
+\end{center}
+\takeaway{Each position in a token sequence creates a small prediction task.}
+\end{frame}
+
+% 6
+\begin{frame}{The vocabulary is the set of possible classes}
+\small
+\begin{block}{Connection to classification}
+In ordinary classification, the classes might be \texttt{urgent}, \texttt{normal}, and \texttt{low}. In a language model, the classes are all tokens in the vocabulary.
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\begin{block}{Ticket classification}
+\centering
+\begin{tabular}{ll}
+\toprule
+Class & Meaning \\
+\midrule
+0 & low priority \\
+1 & normal priority \\
+2 & urgent \\
+\bottomrule
+\end{tabular}
+\end{block}
+\end{column}
+\begin{column}{.48\linewidth}
+\begin{block}{Next-token classification}
+\centering
+\begin{tabular}{ll}
+\toprule
+Class & Token \\
+\midrule
+1 & \texttt{ Monday} \\
+2 & \texttt{ Friday} \\
+3 & \texttt{ delayed} \\
+$\cdots$ & $\cdots$ \\
+\bottomrule
+\end{tabular}
+\end{block}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 7
+\begin{frame}{Next-token prediction outputs a probability vector}
+\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\textbf{Context}
+\begin{block}{}
+\texttt{The supplier says the order will arrive on}
+\end{block}
+\vspace{0.3em}
+\textbf{Possible next-token probabilities}
+\begin{center}
+\begin{tabular}{lr}
+\toprule
+Token & Probability \\
+\midrule
+\texttt{ Friday} & 0.42 \\
+\texttt{ Monday} & 0.25 \\
+\texttt{ time} & 0.10 \\
+\texttt{ the} & 0.08 \\
+\texttt{ delay} & 0.04 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{column}
+\begin{column}{.48\linewidth}
+\begin{block}{The output is not one word yet}
+\[
+\widehat{\bm p}_t=(\widehat p_{t,1},\widehat p_{t,2},\ldots,\widehat p_{t,V})
+\]
+where $V$ is the vocabulary size.
+\end{block}
+\begin{itemize}
+  \item Each entry is the estimated probability for one token.
+  \item A decoding rule then chooses one token to append.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 8
+\begin{frame}{A language model assigns probability to a whole sequence}
+\small
+\begin{block}{Mathematical definition}
+For tokens $x_1,x_2,\ldots,x_T$, a language model assigns
+\[
+P(x_1,x_2,\ldots,x_T)=\prod_{t=1}^{T}P(x_t\mid x_1,\ldots,x_{t-1}).
+\]
+\end{block}
+\begin{itemize}
+\setlength{\itemsep}{8pt}
+  \item Read this as: multiply the probability of each next token given the previous tokens.
+  \item $x_1,\ldots,x_{t-1}$ is simply the text already seen before position $t$.
+  \item Good language models put high probability on natural, useful continuations.
+\end{itemize}
+\end{frame}
+
+% 9
+\begin{frame}{Training examples are hidden inside ordinary text}
+\small
+\begin{block}{Sentence}
+\texttt{The delivery arrives on Friday.}
+\end{block}
+\begin{center}
+\begin{tabular}{p{0.48\linewidth}p{0.32\linewidth}}
+\toprule
+Input to the model & Correct next token \\
+\midrule
+\texttt{The} & \texttt{ delivery} \\
+\texttt{The delivery} & \texttt{ arrives} \\
+\texttt{The delivery arrives} & \texttt{ on} \\
+\texttt{The delivery arrives on} & \texttt{ Friday} \\
+\bottomrule
+\end{tabular}
+\end{center}
+\takeaway{Language-model training is supervised learning built from text itself: the label is the next token.}
+\end{frame}
+
+% 10
+\begin{frame}{The training loss is the classification loss}
+\small
+\begin{block}{For one position}
+If the true next token is $x_t$, and the model assigns it probability $\widehat p_t(x_t)$, the loss is
+\[
+L_t=-\log \widehat p_t(x_t).
+\]
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\begin{block}{Low loss}
+True token = \texttt{ Friday}
+\[
+\widehat p(\texttt{ Friday})=0.90
+\]
+\end{block}
+\end{column}
+\begin{column}{.48\linewidth}
+\begin{block}{High loss}
+True token = \texttt{ Friday}
+\[
+\widehat p(\texttt{ Friday})=0.01
+\]
+\end{block}
+\end{column}
+\end{columns}
+\eqbox{This is the same logic as classification: put high probability on the correct class.}
+\end{frame}
+
+% 11
+\begin{frame}{Generation: choose a token, append it, repeat}
+\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.50\linewidth}
+\begin{enumerate}
+\setlength{\itemsep}{9pt}
+  \item Tokenize the prompt.
+  \item Predict the next-token probability vector.
+  \item Select one token.
+  \item Append it to the context.
+  \item Repeat until the answer stops.
+\end{enumerate}
+\end{column}
+\begin{column}{.46\linewidth}
+\begin{center}
+\begin{tikzpicture}[node distance=.45cm]
+  \node[flowboxblue,minimum width=3.0cm] (p) {Prompt};
+  \node[flowbox,minimum width=3.0cm,below=of p] (prob) {Next-token\newline probabilities};
+  \node[flowboxred,minimum width=3.0cm,below=of prob] (choose) {Choose token};
+  \node[flowboxgreen,minimum width=3.0cm,below=of choose] (append) {Append to text};
+  \draw[flowarrow] (p)--(prob);
+  \draw[flowarrow] (prob)--(choose);
+  \draw[flowarrow] (choose)--(append);
+  \draw[flowarrow] (append.east) .. controls +(1.1,0) and +(1.1,0) .. (prob.east);
+\end{tikzpicture}
+\end{center}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 12
+\begin{frame}{What next-token prediction can and cannot guarantee}
+\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\begin{block}{It can learn patterns in}
+\begin{itemize}
+  \item grammar and writing style
+  \item facts and named entities seen in training data
+  \item common reasoning patterns
+  \item formats for emails, summaries, code, and tables
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.48\linewidth}
+\begin{block}{It does not guarantee}
+\begin{itemize}
+  \item truth or evidence
+  \item current operational data
+  \item exact arithmetic
+  \item reliable long-term memory
+  \item authority to act
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\warnbox{A fluent answer can still be wrong, stale, incomplete, or unsafe to act on.}
+\end{frame}
+
+% 13
+\begin{frame}{Base model, chat model, and LLM application}
+\small
+\begin{center}
+\begin{tabularx}{\linewidth}{p{0.24\linewidth}YY}
+\toprule
+Term & What it means & OM interpretation \\
+\midrule
+Base model & predicts next tokens after pretraining & powerful but not controlled \\
+Chat model & tuned to follow instructions and converse & better interface for users \\
+LLM application & model plus data, tools, rules, logs, and approvals & the system you can govern \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\takeaway{The model is only one component of a deployable operations system.}
+\end{frame}
+
+% 14
+\section{Limitations of LLMs in OM}
+\begin{frame}{Limitation: hallucination}
+\small
+\begin{block}{Definition}
+A hallucination is a fluent, confident output that is false or unsupported by the available evidence. NIST calls this risk ``confabulation.''
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\begin{block}{OM examples}
+\begin{itemize}
+  \item invents a supplier promise
+  \item cites a nonexistent SOP clause
+  \item misstates a contract penalty
+  \item creates a fake root cause
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.48\linewidth}
+\begin{block}{Why it happens}
+The model optimizes plausible next tokens. Operations needs verified facts, current records, and accountable decisions.
+\end{block}
+\end{column}
+\end{columns}
+\smallcite{Source: NIST AI 600-1 Generative AI Profile (2024).}
+\end{frame}
+
+% 15
+\begin{frame}{Limitation: stale knowledge and weak arithmetic}
+\small
+\begin{center}
+\begin{tabularx}{\linewidth}{p{0.27\linewidth}YY}
+\toprule
+Question & LLM-only risk & Better source \\
+\midrule
+How many units are available? & guesses or uses old data & ERP / WMS query \\
+What does the contract say? & generic answer & approved contract repository \\
+What is the margin? & plausible but wrong calculation & calculator or spreadsheet \\
+What is the route cost? & inconsistent units & routing or optimization tool \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\takeaway{Operational systems should be the source of truth; the LLM should help access and explain them.}
+\end{frame}
+
+% 16
+\begin{frame}{Limitation: weak state tracking}
+\small
+\begin{block}{State means the current facts of the operation}
+Inventory on hand, open orders, cash balance, promised dates, unresolved tickets, customer commitments, and previous actions.
+\end{block}
+\begin{itemize}
+\setlength{\itemsep}{8pt}
+  \item A conversation transcript is not a reliable database.
+  \item The model may forget, duplicate, or misinterpret previous actions.
+  \item State errors become more serious when the task runs over many steps.
+\end{itemize}
+\warnbox{Long-running OM tasks need explicit state records, not just model memory or long context.}
+\end{frame}
+
+% 17
+\begin{frame}{Limitation: prompt sensitivity, security, and privacy}
+\small
+\begin{center}
+\begin{tabularx}{\linewidth}{p{0.26\linewidth}YY}
+\toprule
+Risk & What it looks like & Control \\
+\midrule
+Prompt sensitivity & small wording changes alter output & shared templates and structured outputs \\
+Prompt injection & untrusted text tries to override instructions & separate data from instructions; limit tools \\
+Confidentiality & supplier terms or customer data leak & access control and approved data paths \\
+Format errors & missing fields or invalid JSON & validation before downstream automation \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\takeaway{A prompt is not a stable process unless the surrounding workflow makes it stable.}
+\end{frame}
+
+% 18
+\begin{frame}{What the limitations imply for OM}
+\small
+\begin{center}
+\begin{tabularx}{\linewidth}{p{0.26\linewidth}YY}
+\toprule
+Limitation & Bad implementation & Better implementation \\
+\midrule
+Hallucination & trust the answer & require evidence and citations \\
+Stale data & ask the model to remember & query operational systems \\
+Weak arithmetic & let the model calculate & call calculators or optimizers \\
+Weak state & rely on chat history & maintain external state logs \\
+Security risk & broad tool permissions & least-privilege tools and approvals \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\eqbox{The solution is not just a better prompt. The solution is a better system.}
+\end{frame}
+
+% 19
+\section{LLM systems}
+\begin{frame}{Do not use the LLM alone}
+\small
+\begin{center}
+\resizebox{.95\linewidth}{!}{%
+\begin{tikzpicture}[node distance=.45cm]
+  \node[flowboxblue,minimum width=2.6cm] (llm) {LLM};
+  \node[flowbox,minimum width=2.6cm,right=of llm] (knowledge) {Company\\knowledge};
+  \node[flowbox,minimum width=2.6cm,right=of knowledge] (tools) {Tools};
+  \node[flowbox,minimum width=2.6cm,right=of tools] (rules) {Workflow\\rules};
+  \node[flowboxgreen,minimum width=2.6cm,right=of rules] (review) {Human\\review};
+  \draw[flowarrow] (llm)--(knowledge);
+  \draw[flowarrow] (knowledge)--(tools);
+  \draw[flowarrow] (tools)--(rules);
+  \draw[flowarrow] (rules)--(review);
+\end{tikzpicture}}
+\end{center}
+\begin{block}{Business-ready pattern}
+A useful LLM application combines a language model with trusted data, external tools, workflow controls, and accountable decision rights.
+\end{block}
+\end{frame}
+
+% 20
+\begin{frame}{RAG: Retrieval-Augmented Generation}
+\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.54\linewidth}
+\begin{block}{Definition}
+RAG retrieves relevant information from trusted sources and gives it to the LLM as context before the model answers.
+\end{block}
+\begin{center}
+\resizebox{.98\linewidth}{!}{%
+\begin{tikzpicture}[node distance=.4cm]
+  \node[flowboxblue,minimum width=2.4cm] (q) {Question};
+  \node[flowbox,minimum width=2.4cm,right=of q] (r) {Retrieve\\evidence};
+  \node[flowbox,minimum width=2.4cm,right=of r] (a) {Add to\\context};
+  \node[flowboxred,minimum width=2.4cm,right=of a] (g) {Generate\\answer};
+  \draw[flowarrow] (q)--(r);\draw[flowarrow] (r)--(a);\draw[flowarrow] (a)--(g);
+\end{tikzpicture}}
+\end{center}
+\end{column}
+\begin{column}{.42\linewidth}
+\fig{1.0}{rag_workflow.png}
+\end{column}
+\end{columns}
+\smallcite{Sources: Lewis et al. (2020); IBM overview of retrieval-augmented generation.}
+\end{frame}
+
+% 21
+\begin{frame}{Example: supplier contract question with RAG}
+\small
+\begin{block}{Question}
+\textit{A supplier delivered two days late before a promotion. What are our options?}
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\begin{block}{LLM-only answer}
+\begin{itemize}
+  \item generic delay advice
+  \item may invent penalties
+  \item hard to verify
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.48\linewidth}
+\begin{block}{RAG answer}
+\begin{itemize}
+  \item retrieves contract clause and SOP
+  \item lists required evidence
+  \item cites documents for review
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\warnbox{RAG helps, but can still fail if it retrieves the wrong document or misreads the correct one.}
+\end{frame}
+
+% 22
+\begin{frame}{Tool use: connecting the LLM to external systems}
+\small
+\begin{block}{Definition}
+Tool use means the LLM can call external functions or systems: calculators, databases, ERP APIs, optimizers, spreadsheets, email systems, or ticketing systems.
+\end{block}
+\begin{center}
+\resizebox{.92\linewidth}{!}{%
+\begin{tikzpicture}[node distance=.45cm]
+  \node[flowboxblue,minimum width=2.6cm] (req) {User request};
+  \node[flowbox,minimum width=2.6cm,right=of req] (llm) {LLM chooses\\tool};
+  \node[flowboxred,minimum width=2.6cm,right=of llm] (tool) {Tool/API\\runs};
+  \node[flowboxgreen,minimum width=2.6cm,right=of tool] (ans) {Answer or\\action};
+  \draw[flowarrow] (req)--(llm);\draw[flowarrow] (llm)--(tool);\draw[flowarrow] (tool)--(ans);
+\end{tikzpicture}}
+\end{center}
+\smallcite{Source: OpenAI API docs on function calling / tool use.}
+\end{frame}
+
+% 23
+\begin{frame}{Tool examples, risks, and controls}
+\scriptsize
+\begin{center}
+\begin{tabularx}{\linewidth}{p{0.20\linewidth}p{0.28\linewidth}p{0.25\linewidth}Y}
+\toprule
+Tool & OM use & Risk & Control \\
+\midrule
+Calculator & margin, reorder cost & wrong argument & input validation \\
+ERP query & inventory, POs & wrong warehouse or SKU & tool tests and metadata \\
+Optimizer & routing, allocation & bad formulation & human review of assumptions \\
+Email/ticket API & draft or route cases & unsafe action & approval gates \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\takeaway{The LLM decides what information is needed; the tool produces the authoritative result.}
+\end{frame}
+
+% 24
+\begin{frame}{Skills and scaffolds}
+\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\begin{block}{Skill}
+A reusable package of instructions, templates, examples, scripts, and reference material for a specific work task.
+\end{block}
+\begin{itemize}
+  \item procurement checklist
+  \item quality report template
+  \item S\&OP memo format
+\end{itemize}
+\end{column}
+\begin{column}{.48\linewidth}
+\begin{block}{Scaffold}
+The surrounding workflow: retrieval, tools, state, validation, approval gates, logging, and error handling.
+\end{block}
+\begin{itemize}
+  \item makes work repeatable
+  \item separates facts from recommendations
+  \item controls authority
+\end{itemize}
+\end{column}
+\end{columns}
+\smallcite{Source: Anthropic docs on Agent Skills and context engineering.}
+\end{frame}
+
+% 25
+\begin{frame}{Example: scaffold for supplier delay workflow}
+\small
+\begin{enumerate}
+\setlength{\itemsep}{6pt}
+  \item Extract order ID, SKU, delay reason, and promised date.
+  \item Retrieve purchase order, contract terms, inventory level, and promotion calendar.
+  \item Use tools to estimate stock-out risk and customer impact.
+  \item Draft options: expedite, substitute, reallocate, or communicate delay.
+  \item Check policy: spend limit, safety stock, customer impact, and approval authority.
+  \item Route for approval and log the decision.
+\end{enumerate}
+\takeaway{A scaffold converts a flexible language model into a repeatable operational workflow.}
+\end{frame}
+
+% 26
+\begin{frame}{Agents: LLM systems that act over multiple steps}
+\small
+\begin{block}{Definition}
+An agent is an LLM-based system that can pursue a goal over multiple steps by observing information, planning, calling tools, taking actions, and updating state.
+\end{block}
+\begin{center}
+\resizebox{.82\linewidth}{!}{%
+\begin{tikzpicture}[node distance=.5cm]
+  \node[flowboxblue,minimum width=2.5cm] (obs) {Observe};
+  \node[flowbox,minimum width=2.5cm,right=of obs] (plan) {Plan};
+  \node[flowboxred,minimum width=2.5cm,right=of plan] (act) {Act};
+  \node[flowboxgreen,minimum width=2.5cm,right=of act] (state) {Update\\state};
+  \draw[flowarrow] (obs)--(plan);\draw[flowarrow] (plan)--(act);\draw[flowarrow] (act)--(state);
+  \draw[flowarrow] (state.south) .. controls +(0,-0.7) and +(0,-0.7) .. (obs.south);
+\end{tikzpicture}}
+\end{center}
+\warnbox{An agent is riskier than a chatbot because it can change the world, not just describe it.}
+\end{frame}
+
+% 27
+\begin{frame}{From chatbot to agent: choose the simplest pattern}
+\scriptsize
+\begin{center}
+\begin{tabularx}{\linewidth}{p{0.20\linewidth}p{0.33\linewidth}Y}
+\toprule
+Pattern & What it does & OM example \\
+\midrule
+Chatbot & answers questions & explain receiving policy \\
+RAG assistant & answers with sources & cite SOP and contract \\
+Tool-using copilot & queries systems and calculates & estimate stock-out risk \\
+Scaffolded workflow & follows reliable steps and checks & supplier delay playbook \\
+Agent & plans and acts across steps & propose reorder and monitor delivery \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\warnbox{Do not build an autonomous agent when a search assistant, tool-using copilot, or scaffolded workflow is sufficient.}
+\end{frame}
+
+% 28
+\begin{frame}{Human-in-the-loop design and evaluation}
+\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.55\linewidth}
+\begin{center}
+\begin{tabularx}{\linewidth}{p{0.28\linewidth}Y}
+\toprule
+Risk level & Suitable human role \\
+\midrule
+Low & monitor samples and metrics \\
+Medium & approve recommendations before action \\
+High & make final decision; AI only prepares evidence \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\begin{block}{Business evaluation}
+Accuracy, evidence quality, action quality, reliability, cost, latency, controls, and user adoption.
+\end{block}
+\end{column}
+\begin{column}{.41\linewidth}
+\fig{1.0}{governance.png}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 29
+\section{Examples in operations management}
+\begin{frame}{Example: operations knowledge assistant}
+\small
+\begin{block}{Problem}
+Supervisors lose time searching SOPs, quality rules, and escalation paths.
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\begin{block}{Good first pilot}
+\begin{itemize}
+  \item read-only assistance
+  \item approved document library
+  \item citations shown by default
+  \item no operational action without human decision
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.48\linewidth}
+\begin{block}{Success metrics}
+\begin{itemize}
+  \item answer accuracy
+  \item citation correctness
+  \item time saved per query
+  \item supervisor adoption
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 30
+\begin{frame}{Example: supplier delay copilot}
+\small
+\begin{block}{Problem}
+A buyer receives many delay emails and must decide which ones need action.
+\end{block}
+\begin{center}
+\begin{tabularx}{\linewidth}{p{0.24\linewidth}Y}
+\toprule
+Component & Role \\
+\midrule
+RAG & retrieve contract, purchase order, SOP, and inventory policy \\
+Tools & query inventory, open orders, promotion calendar, and transport status \\
+Skill & standard supplier-delay response playbook \\
+Scaffold & extract fields, calculate risk, draft options, route approval, log follow-up \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\takeaway{The copilot prepares an evidence-backed decision package; it does not simply answer.}
+\end{frame}
+
+% 31
+\begin{frame}{Example: demand planning and exception triage}
+\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\begin{block}{Demand-planning narrative}
+\begin{itemize}
+  \item summarize forecast changes
+  \item list drivers and assumptions
+  \item draft meeting agenda
+  \item explain trade-offs in business language
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.48\linewidth}
+\begin{block}{Exception triage}
+\begin{itemize}
+  \item classify late trucks, damaged goods, complaints
+  \item extract order number and location
+  \item look up status with tools
+  \item draft response or escalation
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 32
+\begin{frame}{A practical pilot checklist}
+\small
+\begin{enumerate}
+\setlength{\itemsep}{7pt}
+  \item Choose one painful workflow with clear inputs and outputs.
+  \item Map current process steps, data sources, and decision rights.
+  \item Start with read, draft, or recommend before act, commit, or spend.
+  \item Decide which parts need RAG, tools, skills, and scaffolding.
+  \item Test on historical cases before live use.
+  \item Pilot with human approval and error logging.
+  \item Scale only after performance, governance, and adoption are stable.
+\end{enumerate}
+\end{frame}
+
+% 33
+\section{Case study: Vending-Bench}
+\begin{frame}{Case study: Vending-Bench}
+\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.53\linewidth}
+\begin{block}{What it is}
+Vending-Bench is a simulated benchmark that tests whether LLM-based agents can run a simple vending-machine business over a long horizon.
+\end{block}
+\begin{itemize}
+\setlength{\itemsep}{5pt}
+  \item buy inventory and set prices
+  \item track deliveries and daily fees
+  \item end with as much cash as possible
+\end{itemize}
+\end{column}
+\begin{column}{.43\linewidth}
+\fig{1.0}{vending_agent.png}
+\end{column}
+\end{columns}
+\smallcite{Sources: Backlund \& Petersson (2025); Andon Labs Vending-Bench page.}
+\end{frame}
+
+% 34
+\begin{frame}{Case study: state, actions, and objective}
+\small
+\begin{center}
+\begin{tabularx}{\linewidth}{p{0.22\linewidth}Y}
+\toprule
+Element & In the vending-machine business \\
+\midrule
+State & cash, inventory by product, open orders, deliveries in transit, prices, day number \\
+Action & order products, set prices, update plan, communicate with suppliers \\
+Uncertainty & customer demand, delivery timing, stock-outs, and model mistakes \\
+Objective & finish the horizon with high cash while managing inventory and fees \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\eqbox{This is a small OM decision process, not just a chat task.}
+\end{frame}
+
+% 35
+\begin{frame}{Case study: why a simple business becomes hard}
+\small
+\begin{center}
+\resizebox{.92\linewidth}{!}{%
+\begin{tikzpicture}[node distance=.35cm]
+  \node[flowboxblue,minimum width=2.2cm] (state) {Observe\\state};
+  \node[flowbox,minimum width=2.2cm,right=of state] (sales) {See sales\\and demand};
+  \node[flowbox,minimum width=2.2cm,right=of sales] (decide) {Decide order\\and price};
+  \node[flowboxred,minimum width=2.2cm,right=of decide] (lead) {Wait for\\lead time};
+  \node[flowboxgreen,minimum width=2.2cm,right=of lead] (next) {Next day};
+  \draw[flowarrow] (state)--(sales);\draw[flowarrow] (sales)--(decide);\draw[flowarrow] (decide)--(lead);\draw[flowarrow] (lead)--(next);
+  \draw[flowarrow] (next.south) .. controls +(0,-0.7) and +(0,-0.7) .. (state.south);
+\end{tikzpicture}}
+\end{center}
+\begin{itemize}
+\setlength{\itemsep}{6pt}
+  \item Today's decisions change tomorrow's inventory and cash.
+  \item Errors compound across time.
+  \item Long-horizon coherence is an operational capability, not just a language capability.
+\end{itemize}
+\end{frame}
+
+% 36
+\begin{frame}{Case study: what Vending-Bench revealed}
+\small
+\begin{block}{Main message}
+Some models perform well in many runs, but performance can be highly variable. Even when each subtask is simple, agents can derail over long horizons.
+\end{block}
+\begin{center}
+\begin{tabularx}{\linewidth}{p{0.30\linewidth}Y}
+\toprule
+Failure type & What it looks like \\
+\midrule
+Forgetting orders & loses track of what has already been purchased \\
+Lead-time confusion & expects deliveries too early or too late \\
+Tangential loops & repeats irrelevant reasoning or actions \\
+Goal drift & focuses away from profit and service \\
+High variance & strong run once, weak run another time \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\smallcite{Source: Backlund \& Petersson (2025).}
+\end{frame}
+
+% 37
+\begin{frame}{Case study: designing a safer vending agent}
+\small
+\begin{enumerate}
+\setlength{\itemsep}{6pt}
+  \item Store inventory, cash, open orders, and prices in a database.
+  \item Use tools for cash arithmetic, reorder calculations, and duplicate-order checks.
+  \item Use a skill with a daily operating checklist.
+  \item Use a scaffold that validates each proposed action against budget, lead time, and stock limits.
+  \item Require human approval for large orders or price changes.
+  \item Stop and escalate after repeated tool errors, missing data, or unusual losses.
+\end{enumerate}
+\takeaway{Bounded autonomy means limited scope, limited spend, clear stop rules, and continuous monitoring.}
+\end{frame}
+
+% 38
+\section{Takeaways}
+\begin{frame}{Key takeaways and further reading}
+\small
+\begin{block}{Key takeaways}
+\begin{itemize}
+\setlength{\itemsep}{5pt}
+  \item An LLM models language probability by predicting the next token; this is like classification over a large vocabulary.
+  \item Fluency does not guarantee truth, current data, arithmetic accuracy, or reliable state tracking.
+  \item Business-ready systems combine LLMs with RAG, tools, skills, scaffolds, state records, approvals, and evaluation.
+  \item Vending-Bench shows why autonomous OM agents need long-horizon reliability, not just good single-step answers.
+\end{itemize}
+\end{block}
+\begin{block}{Further reading}
+\footnotesize
+Vaswani et al. (2017), \textit{Attention Is All You Need}; Lewis et al. (2020), \textit{Retrieval-Augmented Generation}; NIST AI 600-1 (2024); OpenAI function calling docs; Anthropic Agent Skills docs; Backlund \& Petersson (2025), \textit{Vending-Bench}; Andon Labs Vending-Bench; Anthropic Project Vend.
+\end{block}
+\end{frame}
+
+\end{document}

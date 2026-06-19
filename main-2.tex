@@ -1,0 +1,2011 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+% Core packages
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs,array,tabularx,multirow}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\graphicspath{{figures/}}
+
+% Palette
+\definecolor{usydred}{HTML}{E64626}
+\definecolor{navy}{HTML}{0B233F}
+\definecolor{midgray}{HTML}{4B5563}
+\definecolor{lightgray}{HTML}{F4F6F8}
+\definecolor{linegray}{HTML}{CBD5E1}
+\definecolor{softblue}{HTML}{E8F1F8}
+
+\setbeamercolor{normal text}{fg=navy,bg=white}
+\setbeamercolor{structure}{fg=usydred}
+\setbeamercolor{frametitle}{fg=navy,bg=white}
+\setbeamercolor{title}{fg=navy,bg=white}
+\setbeamercolor{block title}{fg=white,bg=navy}
+\setbeamercolor{block body}{fg=navy,bg=lightgray}
+\setbeamercolor{alerted text}{fg=usydred}
+\setbeamerfont{frametitle}{series=\bfseries,size=\Large}
+\setbeamerfont{title}{series=\bfseries,size=\huge}
+\setbeamerfont{block title}{series=\bfseries,size=\normalsize}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\color{usydred}$\blacktriangleright$}
+\setbeamertemplate{itemize subitem}{\color{navy}$\circ$}
+\setbeamertemplate{enumerate item}{\color{usydred}\insertenumlabel.}
+
+% Footer with current section
+\setbeamertemplate{footline}{%
+  \leavevmode%
+  \hbox{%
+    \begin{beamercolorbox}[wd=.76\paperwidth,ht=2.8ex,dp=1.2ex,leftskip=1.5em]{author in head/foot}%
+      \color{midgray}\scriptsize Machine Learning in Operations Management \hspace{1em} | \hspace{1em}\insertsectionhead
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.24\paperwidth,ht=2.8ex,dp=1.2ex,rightskip=1.5em plus1fil]{date in head/foot}%
+      \hfill\color{midgray}\scriptsize Page \insertframenumber{} / \inserttotalframenumber
+    \end{beamercolorbox}%
+  }%
+  \vskip0pt%
+}
+
+% Useful macros
+\newcommand{\takeaway}[1]{\begin{block}{Takeaway}#1\end{block}}
+\newcommand{\decision}[1]{\begin{block}{Operational decision}#1\end{block}}
+\newcommand{\fig}[2]{\begin{center}\includegraphics[width=#1\linewidth,height=.56\textheight,keepaspectratio]{#2}\end{center}}
+\newcommand{\red}[1]{\textcolor{usydred}{#1}}
+\newcommand{\softbox}[1]{\begin{center}\colorbox{lightgray}{\parbox{.92\linewidth}{#1}}\end{center}}
+\newcommand{\eqbox}[1]{\begin{center}\fcolorbox{linegray}{softblue}{\parbox{.88\linewidth}{\centering #1}}\end{center}}
+\newcommand{\smallgap}{\vspace{0.3em}}
+
+\begin{document}
+
+% 1
+\begin{frame}[plain]
+\vspace{0.8em}
+\begin{center}
+{\Huge\bfseries Machine Learning in\\[0.15em] Operations Management}
+\vspace{1.0em}
+
+\includegraphics[width=.72\linewidth,height=.42\textheight,keepaspectratio]{ai_warehouse_illustration.png}
+\vspace{0.8em}
+
+\eqbox{Historical operational data $\rightarrow$ learned prediction rules $\rightarrow$ better decisions}
+\end{center}
+\end{frame}
+
+% 2
+\section{Module roadmap}
+\begin{frame}{How the session is organised}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\begin{block}{Part 1 - machine learning foundations}
+\begin{itemize}
+  \item Supervised learning: features, labels, predictions.
+  \item Generalisation: why future performance is the goal.
+  \item Training: model class, loss function, optimisation.
+  \item Feature preparation, overfitting, regularisation, validation, tuning.
+  \item Brief contrasts: unsupervised learning and reinforcement learning.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.48\linewidth}
+\begin{block}{Part 2 - ML in operations management}
+\begin{itemize}
+  \item Prediction for decision: actions, outcomes, business loss.
+  \item Example: cost-sensitive classification thresholds.
+  \item Example: Big-data newsvendor and quantile prediction.
+  \item Example: random forests for choice modelling.
+  \item Example: demand forecasting, plus deployment checks.
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 3
+\section{Part 1: ML foundations}
+\begin{frame}[plain]{Part 1: Machine learning foundations}
+\vspace{0.8em}
+\begin{center}
+\includegraphics[width=.78\linewidth,height=.45\textheight,keepaspectratio]{ai_ml_pipeline_illustration.png}
+\end{center}
+\vspace{.4em}
+\eqbox{Data are examples. Machine learning turns examples into prediction rules.}
+\end{frame}
+
+% 4
+\begin{frame}{The basic supervised learning problem}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\begin{block}{What we have}
+\begin{itemize}
+  \item Past cases from an operation.
+  \item Information recorded before the outcome.
+  \item The outcome that later happened.
+\end{itemize}
+\end{block}
+\begin{block}{What we want}
+A rule that uses the available information for a new case and predicts its likely outcome.
+\end{block}
+\end{column}
+\begin{column}{.48\linewidth}
+\begin{center}
+\begin{tikzpicture}[scale=.78,transform shape,node distance=.55cm,every node/.style={font=\small},>=Stealth]
+  \node[draw,rounded corners,thick,fill=lightgray,minimum width=3.6cm,minimum height=.8cm] (case) {Past cases};
+  \node[draw,rounded corners,thick,fill=lightgray,minimum width=3.6cm,minimum height=.8cm,below=of case] (features) {Information before outcome};
+  \node[draw,rounded corners,thick,fill=lightgray,minimum width=3.6cm,minimum height=.8cm,below=of features] (label) {Observed outcome};
+  \node[draw,rounded corners,thick,fill=navy,text=white,minimum width=3.6cm,minimum height=.8cm,below=of label] (learn) {Learn prediction rule};
+  \node[draw,rounded corners,thick,fill=usydred,text=white,minimum width=3.6cm,minimum height=.8cm,below=of learn] (new) {Predict for new cases};
+  \draw[->,thick,usydred] (case)--(features);
+  \draw[->,thick,usydred] (features)--(label);
+  \draw[->,thick,usydred] (label)--(learn);
+  \draw[->,thick,usydred] (learn)--(new);
+\end{tikzpicture}
+\end{center}
+\end{column}
+\end{columns}
+\takeaway{Supervised learning needs examples where the answer is already known.}
+\end{frame}
+
+% 5
+\begin{frame}{Features, labels, and rows}
+\small
+\begin{block}{A training dataset is a table of examples}
+Each row is one past case. Columns are split into features and the label.
+\end{block}
+\begin{center}
+\begin{tabular}{lllll}
+\toprule
+Case & Customer type & Price & Day & Label \\ 
+\midrule
+1 & Student & \$7.90 & Weekday & Bought coffee \\ 
+2 & Office worker & \$9.50 & Weekend & Did not buy \\ 
+3 & Tourist & \$8.20 & Weekday & Bought coffee \\ 
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item \textbf{Features}: information available when prediction is made, such as customer type, price, time, location, and inventory status.
+  \item \textbf{Label}: the outcome we want to predict, such as demand, choice, delay, defect, or failure.
+\end{itemize}
+\eqbox{Model input = features. Model answer = predicted label or predicted value.}
+\end{frame}
+
+% 6
+\begin{frame}{Three learning settings}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.32\linewidth}
+\begin{block}{Supervised learning}
+\begin{itemize}
+  \item Data include labels.
+  \item Learn features $\rightarrow$ label.
+  \item Example: predict demand or product choice.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.32\linewidth}
+\begin{block}{Unsupervised learning}
+\begin{itemize}
+  \item No target label is given.
+  \item Find structure in features.
+  \item Example: group similar customers or stores.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.32\linewidth}
+\begin{block}{Reinforcement learning}
+\begin{itemize}
+  \item A system learns by acting.
+  \item Actions affect future states.
+  \item Example: repeated inventory replenishment.
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\vspace{1em}
+\eqbox{This session focuses on supervised learning because many OM problems begin with labelled historical examples.}
+\end{frame}
+
+% 7
+\begin{frame}{Two main supervised learning tasks}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\begin{block}{Regression}
+\begin{itemize}
+  \item The label is a number.
+  \item Prediction is usually a number.
+  \item Examples: daily demand, delivery time, failure time, sales revenue.
+\end{itemize}
+\end{block}
+\eqbox{$\hat y = 42$ units}
+\end{column}
+\begin{column}{.48\linewidth}
+\begin{block}{Classification}
+\begin{itemize}
+  \item The label is a category.
+  \item Prediction may be a class or a probability for each class.
+  \item Examples: buy/no-buy, defect/no-defect, chosen product.
+\end{itemize}
+\end{block}
+\eqbox{$\hat y = $ ``defect'' or $P(\text{defect}) = 0.83$}
+\end{column}
+\end{columns}
+\takeaway{Regression predicts quantities. Classification predicts categories, often through probabilities.}
+\end{frame}
+
+% 8
+\begin{frame}{What does probability mean in classification?}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.50\linewidth}
+\begin{block}{Probability is a language for uncertainty}
+Before the outcome is known, a classifier can say how likely each class is.
+\end{block}
+\begin{itemize}
+  \item $P(\text{buy}) = 0.80$ means the model is very confident the customer will buy.
+  \item Across many similar cases, about 80\% would be expected to buy if the probabilities are reliable.
+  \item A probability vector lists probabilities for all possible classes.
+\end{itemize}
+\end{column}
+\begin{column}{.46\linewidth}
+\begin{block}{Example: three delivery outcomes}
+\begin{center}
+\begin{tabular}{lc}
+\toprule
+Class & Predicted probability \\
+\midrule
+Early & 0.10 \\
+On time & 0.75 \\
+Late & 0.15 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{block}
+\eqbox{$0.10 + 0.75 + 0.15 = 1$}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 9
+\begin{frame}{Prediction rules map information to answers}
+\small
+\begin{block}{A model is a function learned from data}
+It takes features for a case and returns a prediction.
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.52\linewidth}
+\begin{itemize}
+  \item For regression: features $\rightarrow$ predicted number.
+  \item For binary classification: features $\rightarrow$ probability of class 1.
+  \item For multi-class classification: features $\rightarrow$ probability vector over classes.
+\end{itemize}
+\end{column}
+\begin{column}{.44\linewidth}
+\eqbox{\large $\hat f(x)$: features $x$ $\rightarrow$ prediction}
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Input features & Model output \\
+\midrule
+Order context & Late: 0.15 \\
+Customer/menu & Choice probabilities \\
+Product/weather & Demand forecast \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{column}
+\end{columns}
+\takeaway{The same idea covers demand forecasts, defect probabilities, and choice probabilities.}
+\end{frame}
+
+% 10
+\begin{frame}{Generalisation: the final goal}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.52\linewidth}
+\begin{block}{The real test is not the past}
+A model is useful when it works on new cases that were not used to build it.
+\end{block}
+\begin{itemize}
+  \item Memorising last semester's tutorial answers does not guarantee exam performance.
+  \item A useful model learns patterns that transfer to new but similar cases.
+  \item Generalisation asks: \emph{How well will this work next week, next month, or in the next customer interaction?}
+\end{itemize}
+\end{column}
+\begin{column}{.44\linewidth}
+\begin{center}
+\begin{tikzpicture}[scale=.90,transform shape,every node/.style={font=\small},>=Stealth]
+  \node[draw,rounded corners,thick,fill=lightgray,minimum width=3.1cm,minimum height=.9cm] (past) {Past examples};
+  \node[draw,rounded corners,thick,fill=navy,text=white,minimum width=3.1cm,minimum height=.9cm,below=.75cm of past] (rule) {Learn rule};
+  \node[draw,rounded corners,thick,fill=usydred,text=white,minimum width=3.1cm,minimum height=.9cm,below=.75cm of rule] (future) {Future cases};
+  \draw[->,thick,usydred] (past)--(rule);
+  \draw[->,thick,usydred] (rule)--(future);
+\end{tikzpicture}
+\end{center}
+\end{column}
+\end{columns}
+\takeaway{The goal is not low error on examples already seen; the goal is reliable performance on unseen cases.}
+\end{frame}
+
+% 11
+\begin{frame}{Why training data can help with future data}
+\begin{block}{The key assumption}
+The past examples are informative about the future environment where the model will be used.
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\begin{block}{This is plausible when}
+\begin{itemize}
+  \item customers, products, and processes are similar;
+  \item feature definitions are consistent;
+  \item the business process has not changed too much;
+  \item the data include the situations we expect to face.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.48\linewidth}
+\begin{block}{This is risky when}
+\begin{itemize}
+  \item a new competitor, policy, or platform changes behaviour;
+  \item training data exclude important customer groups;
+  \item the label was measured differently in the past;
+  \item we use the model in a setting it never saw.
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 12
+\begin{frame}{Training: how a model learns from examples}
+\begin{block}{Training means fitting a prediction rule to labelled examples}
+The algorithm searches for a prediction rule that makes good predictions on the training data.
+\end{block}
+\begin{enumerate}
+  \item Choose a \textbf{model class}: what set of prediction functions are allowed?
+  \item Choose a \textbf{loss function}: how do we score prediction mistakes during training?
+  \item Use \textbf{optimisation}: which allowed rule minimises the training objective?
+\end{enumerate}
+\vspace{0.5em}
+\begin{center}
+\begin{tikzpicture}[scale=.85,transform shape,every node/.style={font=\small},>=Stealth]
+  \node[draw,rounded corners,fill=lightgray,thick,minimum width=2.9cm,minimum height=.8cm] (family) {Model class};
+  \node[draw,rounded corners,fill=lightgray,thick,minimum width=2.9cm,minimum height=.8cm,right=0.7cm of family] (loss) {Loss function};
+  \node[draw,rounded corners,fill=lightgray,thick,minimum width=2.9cm,minimum height=.8cm,right=0.7cm of loss] (opt) {Optimisation};
+  \node[draw,rounded corners,fill=usydred,text=white,thick,minimum width=2.9cm,minimum height=.8cm,right=0.7cm of opt] (fit) {Fitted model};
+  \draw[->,thick,usydred] (family)--(loss);
+  \draw[->,thick,usydred] (loss)--(opt);
+  \draw[->,thick,usydred] (opt)--(fit);
+\end{tikzpicture}
+\end{center}
+\takeaway{Training is a structured search: define allowed functions, score mistakes, then fit the best rule.}
+\end{frame}
+
+% 13
+
+\begin{frame}{Step 1: select a model class}
+\small
+\begin{block}{A model class is a set of functions indexed by parameters}
+Before training, we choose a collection of possible prediction rules:
+\[
+\mathcal{F}=\{f_\theta:\;x\mapsto \text{prediction}\;\mid\;\theta\in\Theta\}.
+\]
+Each $f_\theta$ is one possible prediction function. Here $\theta$ is the parameter vector: the numbers the training algorithm will choose.
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\linewidth}
+\begin{block}{Choosing the class decides}
+\begin{itemize}
+  \item what shapes the prediction rule can have;
+  \item how simple or flexible the rule can be;
+  \item which patterns the model can represent.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.49\linewidth}
+\begin{block}{Training later decides}
+\begin{itemize}
+  \item the model class $\mathcal{F}$ stays fixed;
+  \item optimisation searches over $\theta\in\Theta$;
+  \item the fitted model is $f_{\hat\theta}$.
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\eqbox{Model class = menu of possible functions. Training = choose one function from the menu.}
+\end{frame}
+
+% 14
+
+\begin{frame}{Example model class: all linear functions}
+\small
+\begin{block}{Linear regression is a model class containing all linear functions}
+With features $x=(x_1,\ldots,x_p)$,
+\[
+\mathcal{F}_{\text{linear}}
+=\left\{ f_\theta(x)=\theta_0+\theta_1x_1+\cdots+\theta_px_p\;:\;\theta\in\mathbb{R}^{p+1}\right\}.
+\]
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\begin{itemize}
+  \item Each value of $\theta$ gives one linear function.
+  \item $\theta_0$ is the intercept.
+  \item $\theta_1,\ldots,\theta_p$ are slopes or feature weights.
+  \item Training chooses $\hat\theta$ and returns $f_{\hat\theta}$.
+\end{itemize}
+\end{column}
+\begin{column}{.48\linewidth}
+\fig{.95}{fig_supervised_regression.png}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 15
+\begin{frame}{Classification model classes predict probabilities}
+\small
+\begin{block}{For classification, many model classes output probabilities first}
+The final class can be chosen later, but the probability is often more useful for operations.
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\begin{block}{Binary example}
+\[
+P(\text{defect}=1 \mid x)=0.83.
+\]
+The model says the item is likely defective.
+\end{block}
+\end{column}
+\begin{column}{.48\linewidth}
+\begin{block}{Multi-class example}
+\begin{center}
+\begin{tabular}{lc}
+\toprule
+Chosen product & Probability \\
+\midrule
+Coffee & 0.55 \\
+Tea & 0.25 \\
+Juice & 0.12 \\
+No purchase & 0.08 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{block}
+\end{column}
+\end{columns}
+\takeaway{Probability predictions let us combine ML with costs, margins, service levels, and capacity decisions.}
+\end{frame}
+
+% 16
+\begin{frame}{Step 2: choose a loss function}
+\small
+\begin{block}{A loss function scores a prediction mistake}
+For one training example $(x_i,y_i)$, the loss is
+\[
+L\big(y_i, f_\theta(x_i)\big).
+\]
+During training, the model tries to make average loss small across the training examples.
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\linewidth}
+\begin{block}{For regression}
+A mistake is the distance between the predicted number and the true number.
+\[
+\text{error}=y_i-f_\theta(x_i)
+\]
+\end{block}
+\end{column}
+\begin{column}{.49\linewidth}
+\begin{block}{For classification}
+A mistake is about how much probability the model assigned to the class that actually happened.
+\[
+\text{true class probability}=p_{\text{true}}
+\]
+\end{block}
+\end{column}
+\end{columns}
+\eqbox{The training loss defines what ``fit the data'' means.}
+\end{frame}
+
+% 17
+\begin{frame}{Regression loss: squared error}
+\small
+\begin{block}{Squared error penalises numerical prediction errors}
+For a model $f_\theta$ and one example $(x_i,y_i)$,
+\[
+L\big(y_i,f_\theta(x_i)\big)=\big(y_i-f_\theta(x_i)\big)^2.
+\]
+\end{block}
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+Case & True demand $y$ & Prediction $\hat y$ & Squared error \\
+\midrule
+A & 50 & 48 & 4 \\
+B & 50 & 40 & 100 \\
+C & 50 & 60 & 100 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item Small errors receive small penalties.
+  \item Larger errors receive much larger penalties.
+  \item This is why squared error is sensitive to large misses.
+\end{itemize}
+\takeaway{For regression, the loss usually measures how far the predicted number is from the actual number.}
+\end{frame}
+
+% 18
+\begin{frame}{Classification loss: negative log-likelihood}
+\small
+\begin{block}{Classification training rewards probability on the true class}
+If the true class is $c$, the training loss for one case is often
+\[
+L = -\log\big(P_\theta(\text{class}=c \mid x)\big).
+\]
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.50\linewidth}
+\begin{itemize}
+  \item If the model gives high probability to what happened, loss is low.
+  \item If the model gives low probability to what happened, loss is high.
+  \item This loss is also called cross-entropy loss in classification.
+\end{itemize}
+\end{column}
+\begin{column}{.46\linewidth}
+\begin{block}{One sentence intuition}
+The model is trained to make the observed labels look likely.
+\end{block}
+\eqbox{More probability on the true class $\Rightarrow$ smaller loss}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 19
+\begin{frame}{Log-loss intuition with numbers}
+\small
+\begin{block}{Suppose the customer actually chooses coffee}
+The loss depends only on the probability assigned to coffee.
+\end{block}
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+Model prediction for coffee & $-\log(p_{\text{coffee}})$ & Interpretation \\
+\midrule
+0.90 & 0.11 & Very good: confident and correct \\
+0.50 & 0.69 & Acceptable: uncertain \\
+0.10 & 2.30 & Bad: gave little chance to true choice \\
+0.01 & 4.61 & Very bad: nearly ruled out true choice \\
+\bottomrule
+\end{tabular}
+\end{center}
+\takeaway{Negative log-likelihood strongly penalises confident predictions that put little probability on the outcome that actually happened.}
+\end{frame}
+
+% 20
+\begin{frame}{Step 3: optimisation chooses the parameters}
+\small
+\begin{block}{Optimisation chooses the best parameter values inside the model class}
+The parameters $\theta$ are the decision variables of the training problem, and the objective is the average training loss:
+\[
+\hat\theta
+=\arg\min_{\theta\in\Theta}\frac{1}{n}\sum_{i=1}^n L\big(y_i,f_\theta(x_i)\big).
+\]
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\linewidth}
+\begin{block}{Sometimes: closed-form solution}
+Some simple models have an analytical formula for $\hat\theta$. Linear regression with squared error is the classic example.
+\end{block}
+\end{column}
+\begin{column}{.49\linewidth}
+\begin{block}{Often: iterative numerical search}
+For complex models, the computer updates $\theta$ step by step to reduce the objective.
+Gradient descent is a common method and is easily implemented through Python libraries.
+\end{block}
+\end{column}
+\end{columns}
+\takeaway{Optimisation turns a model class and a loss function into a fitted model $f_{\hat\theta}$.}
+\end{frame}
+
+% 21
+\begin{frame}{The fitted model is only one candidate}
+\small
+\begin{block}{Training gives us $f_{\hat\theta}$ for one set of modelling choices}
+But the analyst still has to decide whether this fitted model is good enough for future use.
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\linewidth}
+\begin{block}{Choices made before fitting}
+\begin{itemize}
+  \item Which features are used?
+  \item Which model class $\mathcal{F}$ is used?
+  \item Which loss function is used?
+  \item How flexible is the model allowed to be?
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.49\linewidth}
+\begin{block}{Questions after fitting}
+\begin{itemize}
+  \item Does it generalise?
+  \item Does it support the business decision?
+  \item Is it stable and explainable enough?
+  \item Does it behave sensibly on important cases?
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 22
+\begin{frame}{Training loss versus business evaluation}
+\small
+\begin{block}{The loss used for training may not be the same as the criterion used by the business}
+Training loss helps the algorithm learn; business evaluation asks whether the model improves decisions.
+\end{block}
+\begin{center}
+\begin{tabularx}{.96\linewidth}{lXX}
+\toprule
+Task & Possible training loss & Business evaluation \\
+\midrule
+Demand forecasting & Squared error & Stockout cost, waste cost, service level \\
+Fraud or risk screening & Log-loss & False alarm cost, fraud loss, customer friction \\
+Inventory quantile prediction & Pinball loss & Expected profit, service level, waste, stockout rate \\
+Choice modelling & Log-loss & Revenue, conversion, margin, substitution effects \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\takeaway{A model can have good statistical accuracy but still be poor for the operational decision.}
+\end{frame}
+
+% 23
+\begin{frame}{Feature engineering: what information helps prediction?}
+\small
+\begin{block}{Feature engineering creates useful model inputs from raw data}
+A feature should be available at the time of prediction and should help explain the label.
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\begin{block}{Raw data}
+\begin{itemize}
+  \item Transaction timestamp.
+  \item Product identifier.
+  \item Store location.
+  \item Customer history.
+  \item Weather and events.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.48\linewidth}
+\begin{block}{Engineered features}
+\begin{itemize}
+  \item Hour of day, day of week, holiday flag.
+  \item Product category and price tier.
+  \item Local area demand level.
+  \item Recency and frequency of visits.
+  \item Rain indicator and event indicator.
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\takeaway{Good features often combine data understanding with operational understanding.}
+\end{frame}
+
+% 24
+\begin{frame}{Categorical variables: convert labels into numbers}
+\small
+\begin{block}{Many operational features are categories}
+Examples: store region, product category, supplier, day of week, customer segment.
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\begin{block}{One-hot encoding}
+Create one indicator column for each category.
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+Day & Mon & Tue & Wed \\
+\midrule
+Mon & 1 & 0 & 0 \\
+Tue & 0 & 1 & 0 \\
+Wed & 0 & 0 & 1 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{block}
+\end{column}
+\begin{column}{.48\linewidth}
+\begin{block}{Why not use arbitrary numbers?}
+Encoding Mon = 1, Tue = 2, Wed = 3 may falsely suggest that Wednesday is ``three times'' Monday.
+\end{block}
+\begin{itemize}
+  \item One-hot encoding avoids fake ordering.
+  \item For many categories, more advanced encodings may be needed.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 25
+\begin{frame}{Numerical features: scaling and units}
+\small
+\begin{block}{Numerical columns may use very different scales}
+One feature may be measured in dollars, another in minutes, another in thousands of units.
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.52\linewidth}
+\begin{itemize}
+  \item Some algorithms are sensitive to scale.
+  \item Scaling can make optimisation faster and more stable.
+  \item Common transformation: subtract the mean and divide by the standard deviation.
+  \item The need for scaling depends on the algorithm, but checking units is always useful.
+\end{itemize}
+\end{column}
+\begin{column}{.44\linewidth}
+\begin{block}{Example}
+\begin{tabular}{lr}
+\toprule
+Feature & Range \\
+\midrule
+Price & 1 to 100 \\
+Annual income & 20,000 to 250,000 \\
+Delivery distance & 0 to 40 \\
+\bottomrule
+\end{tabular}
+\end{block}
+\eqbox{Scaling helps the algorithm compare features more fairly.}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 26
+\begin{frame}{Missing values and outliers}
+\small
+\begin{block}{Real operational data are rarely clean}
+Before training, decide how to handle missing, impossible, and unusual values.
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\begin{block}{Missing values}
+\begin{itemize}
+  \item Replace with a reasonable value such as median or ``unknown''.
+  \item Add a missing-value indicator when missingness itself is informative.
+  \item Check whether the missingness comes from a process problem.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.48\linewidth}
+\begin{block}{Outliers}
+\begin{itemize}
+  \item Correct obvious data-entry errors.
+  \item Keep true rare events if the model must handle them.
+  \item Use robust metrics or transformations when needed.
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\takeaway{Data cleaning choices are modelling choices because they affect what the algorithm learns.}
+\end{frame}
+
+% 27
+\begin{frame}{Feature leakage: when performance is too good to be true}
+\small
+\begin{block}{Leakage happens when training features contain information that would not be available at prediction time}
+The model seems accurate in testing but fails in deployment.
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.50\linewidth}
+\begin{block}{Leakage example}
+Predict whether an order will be late using a feature called ``customer complaint submitted.''
+\end{block}
+\begin{itemize}
+  \item Complaint happens after the late delivery.
+  \item It cannot be used when dispatching the order.
+  \item It makes evaluation unrealistic.
+\end{itemize}
+\end{column}
+\begin{column}{.46\linewidth}
+\begin{block}{Prevention checklist}
+\begin{itemize}
+  \item Define the prediction time clearly.
+  \item Only use features known by that time.
+  \item Split data in a way that mirrors deployment.
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\takeaway{A model should not be allowed to peek into the future.}
+\end{frame}
+
+% 28
+\begin{frame}{Overfitting and underfitting: the exam analogy}
+\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\begin{block}{Underfitting}
+A student studies only one vague rule and cannot solve many practice questions.
+\begin{itemize}
+  \item Training performance is poor.
+  \item Future performance is also poor.
+  \item The model is too simple for the pattern.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.48\linewidth}
+\begin{block}{Overfitting}
+A student memorises exact practice answers but does not understand the principle.
+\begin{itemize}
+  \item Training performance looks excellent.
+  \item Future performance is poor.
+  \item The model learned noise or special cases.
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\eqbox{Good learning captures reusable patterns, not accidental details.}
+\end{frame}
+
+% 29
+\begin{frame}{Overfitting and underfitting in data}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.50\linewidth}
+\fig{.95}{fig_overfitting.png}
+\end{column}
+\begin{column}{.46\linewidth}
+\begin{block}{How to read the picture}
+\begin{itemize}
+  \item Too simple: misses the pattern.
+  \item Too flexible: follows every wiggle.
+  \item Balanced: captures the main relationship.
+\end{itemize}
+\end{block}
+\begin{block}{Typical symptom}
+Training performance improves, but performance on new data gets worse.
+\end{block}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 30
+\begin{frame}{What causes overfitting?}
+\small
+\begin{block}{A model overfits when it is too flexible relative to the information in the data}
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\linewidth}
+\begin{block}{Common causes}
+\begin{itemize}
+  \item Too many features relative to the number of examples.
+  \item Noisy labels or inconsistent measurement.
+  \item A very flexible model class.
+  \item Repeatedly tuning choices to the same validation set.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.49\linewidth}
+\begin{block}{Common protections}
+\begin{itemize}
+  \item Simpler features and cleaner labels.
+  \item Regularisation.
+  \item Proper validation.
+  \item Final testing only once.
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\takeaway{Overfitting is not only an algorithm problem; it is also a data and workflow problem.}
+\end{frame}
+
+% 31
+\begin{frame}{Regularisation: ridge and lasso examples}
+\small
+\begin{block}{Add a penalty to the training objective}
+\[
+\hat\theta=\arg\min_\theta\;\frac{1}{n}\sum_{i=1}^n L\big(y_i,f_\theta(x_i)\big)+\lambda\,\text{Penalty}(\theta).
+\]
+The hyperparameter $\lambda\ge 0$ controls the strength of the penalty.
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\linewidth}
+\begin{block}{Ridge regression}
+\[
+\text{Penalty}(\theta)=\sum_{j=1}^p \theta_j^2.
+\]
+Shrinks many coefficients toward zero, usually not exactly zero.
+\end{block}
+\end{column}
+\begin{column}{.49\linewidth}
+\begin{block}{Lasso regression}
+\[
+\text{Penalty}(\theta)=\sum_{j=1}^p |\theta_j|.
+\]
+Can set coefficients exactly to zero, so it can act like feature selection.
+\end{block}
+\end{column}
+\end{columns}
+\vspace{.25em}
+\eqbox{Regularisation may fit the training data slightly less perfectly, but generalise better.}
+\end{frame}
+
+% 32
+\begin{frame}{Hyperparameters: choices made before fitting}
+\small
+\begin{block}{Parameters are learned from data; hyperparameters are set before training}
+The coefficients $\theta$ are parameters. Hyperparameters control the modelling and training setup before optimisation begins.
+\end{block}
+\begin{center}
+\begin{tabularx}{.92\linewidth}{lX}
+\toprule
+Type & Examples \\
+\midrule
+Model class & Linear functions or a class that allows curves \\
+Regularisation & Penalty strength $\lambda$ in ridge or lasso \\
+Feature design & Which transformations or interactions to include \\
+Optimisation setting & Maximum number of training iterations \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\takeaway{Hyperparameter tuning means trying reasonable settings and choosing the one that performs best on validation data.}
+\end{frame}
+
+% 33
+\begin{frame}{Model selection comes after we know what can vary}
+\small
+\begin{block}{Model selection compares candidate modelling choices}
+A candidate is a complete set of choices: features, model class, loss function, and hyperparameters.
+\end{block}
+\begin{center}
+\begin{tabularx}{.96\linewidth}{lXXX}
+\toprule
+Candidate & Features & Model class & Hyperparameter setting \\
+\midrule
+A & Price, day, weather & Linear functions & Weak regularisation \\
+B & Price, day, weather & Linear functions & Strong regularisation \\
+C & Add product interactions & Linear + interactions & Medium regularisation \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\eqbox{We need a fair way to compare candidates without using the final test set.}
+\end{frame}
+
+% 34
+\begin{frame}{Train, validation, and test split}
+\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.47\linewidth}
+\begin{block}{Why split the data?}
+\begin{itemize}
+  \item Training data fit each candidate model.
+  \item Validation data compare candidates and tune hyperparameters.
+  \item Test data estimate final performance after choices are fixed.
+\end{itemize}
+\end{block}
+\begin{block}{Important rule}
+Do not use the test set to make repeated modelling choices.
+\end{block}
+\end{column}
+\begin{column}{.50\linewidth}
+\fig{.98}{fig_train_validation_test.png}
+\end{column}
+\end{columns}
+\takeaway{Validation is for choosing; the test set is for the final report card.}
+\end{frame}
+
+% 35
+\begin{frame}{Train, validation, and test: a student analogy}
+\small
+\begin{block}{The split protects us from fooling ourselves}
+Think of model building like exam preparation: practice to learn, mock exams to choose strategy, final exam to evaluate.
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.32\linewidth}
+\begin{block}{Training set}
+Practice questions with solutions.
+\begin{itemize}
+  \item Fit each candidate.
+  \item Learn $\hat\theta$.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.32\linewidth}
+\begin{block}{Validation set}
+Mock exam.
+\begin{itemize}
+  \item Compare candidates.
+  \item Tune hyperparameters.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.32\linewidth}
+\begin{block}{Test set}
+Final exam.
+\begin{itemize}
+  \item Use only after choices are fixed.
+  \item Estimate final performance.
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\vspace{.3em}
+\eqbox{If we keep using the test set to choose the model, it is no longer a fair test.}
+\takeaway{Training is for learning; validation is for choosing; testing is for the final report card.}
+\end{frame}
+
+% 36
+\begin{frame}{Regression evaluation metrics}
+\small
+\begin{block}{Regression metrics compare actual numbers with predicted numbers}
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.50\linewidth}
+\begin{block}{Mean absolute error}
+\[
+\text{MAE}=\frac{1}{n}\sum_{i=1}^n |y_i-\hat y_i|.
+\]
+Average size of the error in original units.
+\end{block}
+\end{column}
+\begin{column}{.46\linewidth}
+\begin{block}{Root mean squared error}
+\[
+\text{RMSE}=\sqrt{\frac{1}{n}\sum_{i=1}^n (y_i-\hat y_i)^2}.
+\]
+Penalises large errors more strongly.
+\end{block}
+\end{column}
+\end{columns}
+\takeaway{Choose metrics that are meaningful for the operational question.}
+\end{frame}
+
+% 37
+\begin{frame}{Classification evaluation metrics}
+\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.45\linewidth}
+\fig{.95}{fig_confusion_matrix.png}
+\end{column}
+\begin{column}{.52\linewidth}
+\begin{block}{Common metrics}
+\begin{itemize}
+  \item Accuracy: share of all predictions that are correct.
+  \item Recall: share of true positives that are detected.
+  \item Precision: share of predicted positives that are truly positive.
+\end{itemize}
+\end{block}
+\begin{block}{Why accuracy can mislead}
+If only 1\% of transactions are fraudulent, a model that always says ``not fraud'' is 99\% accurate but useless for fraud detection.
+\end{block}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 38
+\begin{frame}{A simple supervised learning checklist}
+\small
+\begin{enumerate}
+  \item Define the prediction time and the label.
+  \item Build features available at the prediction time.
+  \item Choose candidate model classes and loss functions.
+  \item Train candidate models by optimising parameters on the training set.
+  \item Use the validation set for model selection and hyperparameter tuning.
+  \item Use the test set once for final evaluation.
+  \item Evaluate the model against the business decision it will support.
+\end{enumerate}
+\takeaway{Most ML mistakes happen before or after fitting: wrong label, leakage, poor validation, or a metric that misses the business goal.}
+\end{frame}
+
+% 39
+\begin{frame}{Unsupervised learning: brief contrast}
+\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.52\linewidth}
+\begin{block}{No label is provided}
+The algorithm searches for structure in the features only.
+\end{block}
+\begin{itemize}
+  \item Customer segmentation.
+  \item Grouping similar stores or products.
+  \item Exploring patterns before supervised modelling.
+\end{itemize}
+\begin{block}{Important difference}
+There is no single correct answer column, so evaluation is less direct.
+\end{block}
+\end{column}
+\begin{column}{.44\linewidth}
+\fig{.95}{fig_clustering.png}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 40
+\begin{frame}{Reinforcement learning: brief contrast}
+\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.50\linewidth}
+\begin{block}{Learning through repeated actions}
+An agent observes a state, takes an action, receives reward or cost, and updates its policy.
+\end{block}
+\begin{itemize}
+  \item Useful for sequential decisions.
+  \item Examples: inventory replenishment over time, dynamic pricing, routing.
+  \item More complex because actions affect future data.
+\end{itemize}
+\end{column}
+\begin{column}{.46\linewidth}
+\fig{.95}{fig_rl_loop.png}
+\end{column}
+\end{columns}
+\takeaway{Most of this session uses supervised learning because many OM applications start with prediction from labelled examples.}
+\end{frame}
+
+% 41
+\begin{frame}{Part 1 summary}
+\small
+\begin{block}{The supervised learning story}
+\begin{enumerate}
+  \item Start with labelled examples.
+  \item Learn a prediction rule from features to outcomes or probabilities.
+  \item Train by selecting a model class $\mathcal{F}=\{f_\theta:\theta\in\Theta\}$, loss function, and optimisation method.
+  \item Protect generalisation through careful features, validation, tuning, and final testing.
+  \item Evaluate not only statistical accuracy, but also usefulness for the operational decision.
+\end{enumerate}
+\end{block}
+\eqbox{Generalisation is the goal; training is the method; validation is the guardrail.}
+\end{frame}
+
+% 42
+\section{Part 2: ML in OM}
+\begin{frame}[plain]{Part 2: Machine learning in operations management}
+\vspace{0.9em}
+\begin{center}
+\includegraphics[width=.78\linewidth,height=.47\textheight,keepaspectratio]{operations_control_room.png}
+\end{center}
+\eqbox{Predictions become valuable when they improve operational decisions.}
+\end{frame}
+
+% 43
+\begin{frame}{From prediction to decision}
+\small
+\begin{block}{Operations management usually needs an action}
+A prediction is an input to a decision, not the final answer.
+\end{block}
+\begin{center}
+\begin{tikzpicture}[scale=.86,transform shape,every node/.style={font=\small},>=Stealth]
+  \node[draw,rounded corners,fill=lightgray,thick,minimum width=2.8cm,minimum height=.8cm] (x) {Features};
+  \node[draw,rounded corners,fill=lightgray,thick,minimum width=2.8cm,minimum height=.8cm,right=.55cm of x] (pred) {Prediction};
+  \node[draw,rounded corners,fill=lightgray,thick,minimum width=2.8cm,minimum height=.8cm,right=.55cm of pred] (cost) {Costs / rewards};
+  \node[draw,rounded corners,fill=usydred,text=white,thick,minimum width=2.8cm,minimum height=.8cm,right=.55cm of cost] (action) {Action};
+  \draw[->,thick,usydred] (x)--(pred);
+  \draw[->,thick,usydred] (pred)--(cost);
+  \draw[->,thick,usydred] (cost)--(action);
+\end{tikzpicture}
+\end{center}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\begin{block}{Examples of predictions}
+\begin{itemize}
+  \item Probability of default.
+  \item Demand distribution.
+  \item Probability a customer chooses each product.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.48\linewidth}
+\begin{block}{Examples of decisions}
+\begin{itemize}
+  \item Approve or reject.
+  \item Order quantity.
+  \item Assortment to offer.
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 44
+\begin{frame}{Decision theory: actions, outcomes, and business loss}
+\small
+\begin{block}{A decision problem has three ingredients}
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.32\linewidth}
+\begin{block}{Outcome}
+What will happen, but is uncertain now.
+\begin{itemize}
+  \item Will the loan default?
+  \item What will demand be?
+  \item Which product is chosen?
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.32\linewidth}
+\begin{block}{Action}
+What the business chooses.
+\begin{itemize}
+  \item Approve or reject.
+  \item Order quantity.
+  \item Offer an assortment.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.32\linewidth}
+\begin{block}{Business loss}
+The cost if an action meets an outcome.
+\begin{itemize}
+  \item Lost profit.
+  \item Waste.
+  \item Delay or service failure.
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\takeaway{ML estimates uncertain outcomes; decision analysis compares actions under those uncertainties.}
+\end{frame}
+
+% 45
+\begin{frame}{Expected decision loss}
+\small
+\begin{block}{Choose the action with the lowest expected business loss}
+For each possible action, combine possible outcomes with their predicted probabilities and business costs.
+\end{block}
+\eqbox{$\text{Expected loss of action} = \sum \text{probability of outcome} \times \text{loss for that outcome and action}$}
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+ & Action A & Action B \\
+\midrule
+Outcome 1, probability 0.70 & loss 0 & loss 5 \\
+Outcome 2, probability 0.30 & loss 10 & loss 0 \\
+\midrule
+Expected loss & $0.70(0)+0.30(10)=3$ & $0.70(5)+0.30(0)=3.5$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\takeaway{The best action depends on both probabilities and costs.}
+\end{frame}
+
+% 46
+\section{Example: Cost-sensitive classification}
+\begin{frame}{Example: Cost-sensitive classification - thresholds reflect costs}
+\small
+\begin{block}{The default threshold 0.50 is rarely a business rule}
+Suppose a model predicts $p=P(\text{bad outcome}\mid x)$.
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.50\linewidth}
+\begin{block}{Two actions}
+\begin{itemize}
+  \item Take the risky action: lose $L_{FN}$ if the bad outcome happens.
+  \item Avoid the risky action: lose $L_{FP}$ if the good outcome would have happened.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.46\linewidth}
+\begin{block}{Decision rule}
+Take the risky action if
+\[
+L_{FN}p \leq L_{FP}(1-p).
+\]
+Equivalently,
+\[
+p \leq \frac{L_{FP}}{L_{FP}+L_{FN}}.
+\]
+\end{block}
+\end{column}
+\end{columns}
+\takeaway{A high cost of missing the bad outcome pushes the threshold down.}
+\end{frame}
+
+% 47
+\begin{frame}{Example: Cost-sensitive classification - loan approval calculation}
+\small
+\begin{block}{Loan approval}
+A model estimates $p=P(\text{default}\mid x)$ for a loan applicant.
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\begin{block}{Costs}
+\begin{itemize}
+  \item Approve a defaulting borrower: loss $L_{FN}=\$10{,}000$.
+  \item Reject a repaying borrower: lost profit $L_{FP}=\$1{,}000$.
+\end{itemize}
+\end{block}
+\begin{block}{Threshold}
+\[
+\frac{L_{FP}}{L_{FP}+L_{FN}}=\frac{1000}{1000+10000}=0.091.
+\]
+\end{block}
+\end{column}
+\begin{column}{.48\linewidth}
+\begin{block}{Decision}
+Approve only if $p \leq 9.1\%$.
+\end{block}
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+Applicant & Predicted default & Decision \\
+\midrule
+A & 4\% & Approve \\
+B & 8\% & Approve \\
+C & 12\% & Reject \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 48
+\begin{frame}{When ML predictions are appropriate for decisions}
+\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\linewidth}
+\begin{block}{Good fit for predictive ML}
+\begin{itemize}
+  \item The action uses the prediction but does not strongly change the outcome being predicted.
+  \item Past data represent the deployment setting.
+  \item The relationship between features and outcomes is reasonably stable.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.49\linewidth}
+\begin{block}{ML prediction alone is not enough}
+\begin{itemize}
+  \item The action changes the outcome.
+  \item We need to estimate cause and effect.
+  \item Incentives, competitors, or policies change the system.
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\begin{block}{Example distinction}
+Predicting which customers are likely to churn is predictive; estimating whether a discount will prevent churn is causal.
+\end{block}
+\end{frame}
+
+% 49
+\section{Example: Big-data newsvendor}
+\begin{frame}{Example: Big-data newsvendor - inventory decision}
+\small
+\begin{block}{One-period inventory problem}
+Order quantity $q$ before demand $D$ is known. After demand happens, excess inventory is wasted or discounted; unmet demand is lost.
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.46\linewidth}
+\begin{itemize}
+  \item Too little inventory: stockout and lost margin.
+  \item Too much inventory: leftover cost.
+  \item Best order balances underage and overage costs.
+\end{itemize}
+\decision{How many units should be ordered before observing demand?}
+\end{column}
+\begin{column}{.50\linewidth}
+\fig{.95}{fig_newsvendor_profit.png}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 50
+\begin{frame}{Example: Big-data newsvendor - quantile definition}
+\small
+\begin{block}{Mathematical definition}
+For a demand variable $D$ and features $x$, the conditional $\tau$-quantile is
+\[
+Q_\tau(D\mid x)=\inf\{q:\;P(D\le q\mid x)\ge \tau\},\qquad 0<\tau<1.
+\]
+For a continuous distribution, this is the value satisfying $P(D\le Q_\tau(D\mid x)\mid x)=\tau$.
+\end{block}
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+Quantile & Meaning & Inventory interpretation \\
+\midrule
+0.50 & Median & Demand is below this about half the time \\
+0.80 & 80th percentile & Demand is below this about 80\% of the time \\
+0.95 & 95th percentile & Demand is below this about 95\% of the time \\
+\bottomrule
+\end{tabular}
+\end{center}
+\takeaway{A higher quantile means a more conservative order quantity, with less stockout risk but more leftover risk.}
+\end{frame}
+
+% 51
+\begin{frame}{Example: Big-data newsvendor - critical fractile}
+\small
+\begin{block}{The optimal newsvendor order is a demand quantile}
+\[
+q^*(x) = Q_\tau(D\mid x),
+\qquad
+\tau = \frac{c_u}{c_u+c_o}.
+\]
+\end{block}
+\begin{itemize}
+  \item $c_u$: underage cost, the cost of ordering one unit too few.
+  \item $c_o$: overage cost, the cost of ordering one unit too many.
+  \item If stockouts are very costly, $c_u$ is large and the critical fractile is high.
+\end{itemize}
+\begin{block}{Example}
+If $c_u=6$ and $c_o=2$, then $\tau=6/(6+2)=0.75$. Order the 75th percentile of conditional demand.
+\end{block}
+\end{frame}
+
+% 52
+\begin{frame}{Example: Big-data newsvendor - supervised learning setup}
+\small
+\begin{block}{The goal is to predict the decision-relevant demand quantile}
+Each past row has features observed before ordering and the demand observed later.
+\end{block}
+\begin{center}
+\begin{tabularx}{.96\linewidth}{lX}
+\toprule
+Supervised learning component & Big-data newsvendor meaning \\
+\midrule
+Features $x$ & Product, store, price, promotion, weekday, weather, local events, inventory position \\
+Target variable $y$ & Realised demand after the order decision \\
+Prediction $\hat q_\tau(x)$ & Conditional demand quantile used as the order quantity \\
+Training loss & Quantile loss, also called pinball loss \\
+Business evaluation & Expected profit, service level, waste, stockout rate \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\takeaway{The big-data newsvendor is supervised learning because it learns from past feature-demand pairs $(x_i,y_i)$.}
+\end{frame}
+
+% 53
+\begin{frame}{Example: Big-data newsvendor - features and target}
+\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.50\linewidth}
+\begin{block}{Examples of features $x$}
+\begin{itemize}
+  \item Item: category, brand, shelf life, margin.
+  \item Store: location, size, local customer mix.
+  \item Time: day of week, holiday, season.
+  \item Market: price, promotion, weather, local event.
+  \item Current state: inventory on hand, recent sales.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.46\linewidth}
+\begin{block}{Target variable $y$}
+\begin{itemize}
+  \item The label is not the order quantity chosen in the past.
+  \item The label is the demand that actually occurred.
+  \item The model learns a function $x\mapsto \hat q_\tau(x)$.
+\end{itemize}
+\end{block}
+\eqbox{Past context $x$ + realised demand $y$ $\rightarrow$ future order $q$}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 54
+\begin{frame}{Example: Big-data newsvendor - pinball loss}
+\small
+\begin{block}{Pinball loss trains a model to estimate a chosen quantile}
+For actual demand $y$, predicted quantile $q$, and error $u=y-q$,
+\[
+L_\tau(y,q)=\rho_\tau(y-q)=
+\begin{cases}
+\tau (y-q), & y\ge q \quad\text{under-prediction},\\
+(1-\tau)(q-y), & y<q \quad\text{over-prediction}.
+\end{cases}
+\]
+\[
+Q_\tau(D\mid x)=\arg\min_q \mathbb{E}\big[L_\tau(D,q)\mid x\big].
+\]
+\end{block}
+\begin{itemize}
+  \item $y>q$: actual demand exceeds the predicted quantile, so we ordered too little.
+  \item $y<q$: actual demand is below the predicted quantile, so we ordered too much.
+  \item For $\tau=0.75$, under-prediction slope is $0.75$ and over-prediction slope is $0.25$.
+\end{itemize}
+\takeaway{Choosing $\tau$ sets the relative penalty for ordering too little versus too much.}
+\end{frame}
+
+% 55
+\begin{frame}{Example: Big-data newsvendor - worked mapping}
+\small
+\begin{block}{Suppose the model is trained for the 75th percentile}
+Historical rows teach the model how context changes the upper part of demand.
+\end{block}
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+Product & Promotion & Weather & Day & Realised demand \\
+\midrule
+Sandwich & No & Rain & Mon & 38 \\
+Sandwich & Yes & Sun & Fri & 71 \\
+Salad & No & Sun & Tue & 24 \\
+Salad & Yes & Sun & Fri & 49 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{block}{For a new case}
+If the features are ``Sandwich, promotion, sunny Friday,'' the fitted model might output $\hat q_{0.75}(x)=74$. The recommended order is 74 units.
+\end{block}
+\takeaway{Different feature values lead to different order quantities even for the same product.}
+\end{frame}
+
+% 56
+\begin{frame}{Example: Big-data newsvendor - data and operations caveats}
+\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\linewidth}
+\begin{block}{Data issues}
+\begin{itemize}
+  \item Sales are censored by stockouts: observed sales may be lower than true demand.
+  \item Promotions and prices may be chosen strategically, not randomly.
+  \item Past assortment or availability affects observed demand.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.49\linewidth}
+\begin{block}{Operational issues}
+\begin{itemize}
+  \item Lead times and minimum order quantities.
+  \item Capacity and display constraints.
+  \item Substitution when one item stocks out.
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\takeaway{Good inventory ML needs operational data definitions, not only a powerful algorithm.}
+\end{frame}
+
+% 57
+\section{Example: Random forest choice modelling}
+\begin{frame}{Example: Random forest choice - decision trees}
+\small
+\begin{block}{A decision tree predicts by asking a sequence of questions}
+Each split divides the data into more similar groups.
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.42\linewidth}
+\begin{center}
+\begin{tikzpicture}[scale=.50,transform shape,every node/.style={font=\small},>=Stealth]
+  \node[draw,rounded corners,fill=navy,text=white,thick,minimum width=2.8cm,minimum height=.7cm] (root) {Price $< \$8$?};
+  \node[draw,rounded corners,fill=lightgray,thick,minimum width=2.1cm,minimum height=.7cm,below left=.75cm and .38cm of root] (low) {Low};
+  \node[draw,rounded corners,fill=lightgray,thick,minimum width=2.4cm,minimum height=.7cm,below right=.75cm and .38cm of root] (weekend) {Weekend?};
+  \node[draw,rounded corners,fill=usydred,text=white,thick,minimum width=2.1cm,minimum height=.7cm,below left=.75cm and .22cm of weekend] (medium) {Medium};
+  \node[draw,rounded corners,fill=usydred,text=white,thick,minimum width=2.1cm,minimum height=.7cm,below right=.75cm and .22cm of weekend] (high) {High};
+  \draw[->,thick] (root)-- node[above left]{no} (low);
+  \draw[->,thick] (root)-- node[above right]{yes} (weekend);
+  \draw[->,thick] (weekend)-- node[above left]{no} (medium);
+  \draw[->,thick] (weekend)-- node[above right]{yes} (high);
+\end{tikzpicture}
+\end{center}
+\end{column}
+\begin{column}{.54\linewidth}
+\begin{block}{Why trees are useful}
+\begin{itemize}
+  \item They handle nonlinear relationships.
+  \item They capture interactions, such as price effects that differ on weekends.
+  \item They are locally explainable: follow the path from root to leaf.
+\end{itemize}
+\end{block}
+\begin{block}{Main weakness}
+One tree can be unstable: small data changes can produce different splits.
+\end{block}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 58
+\begin{frame}{Example: Random forest choice - how a tree is trained}
+\small
+\begin{block}{A tree chooses splits that improve prediction quality}
+At each step, the algorithm tries many candidate splits and keeps one that makes the resulting groups more homogeneous.
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\begin{block}{Regression tree}
+A good split creates groups whose numerical labels are close together.
+\end{block}
+\begin{block}{Classification tree}
+A good split creates groups where one class is more common.
+\end{block}
+\end{column}
+\begin{column}{.48\linewidth}
+\begin{block}{Tree hyperparameters}
+\begin{itemize}
+  \item Maximum depth.
+  \item Minimum number of rows in a leaf.
+  \item Minimum improvement required to split.
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\takeaway{A deeper tree is more flexible, but also more likely to overfit.}
+\end{frame}
+
+% 59
+\begin{frame}{Example: Random forest choice - random forests}
+\small
+\begin{block}{A random forest averages many decision trees}
+Each tree is trained on a slightly different version of the data and a slightly different set of candidate features.
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\begin{itemize}
+  \item Regression forest: average tree predictions.
+  \item Classification forest: average class probabilities or votes.
+  \item The average is usually more stable than one tree.
+\end{itemize}
+\end{column}
+\begin{column}{.48\linewidth}
+\begin{center}
+\begin{tikzpicture}[scale=.70,transform shape,every node/.style={font=\small},>=Stealth]
+  \node[draw,rounded corners,fill=lightgray,thick,minimum width=1.6cm,minimum height=.65cm] (t1) {Tree 1};
+  \node[draw,rounded corners,fill=lightgray,thick,minimum width=1.6cm,minimum height=.65cm,below=.35cm of t1] (t2) {Tree 2};
+  \node[draw,rounded corners,fill=lightgray,thick,minimum width=1.6cm,minimum height=.65cm,below=.35cm of t2] (t3) {Tree 3};
+  \node[draw,rounded corners,fill=lightgray,thick,minimum width=1.6cm,minimum height=.65cm,below=.35cm of t3] (tdots) {$\cdots$};
+  \node[draw,rounded corners,fill=navy,text=white,thick,minimum width=2.2cm,minimum height=.8cm,right=1.4cm of t2] (avg) {Average};
+  \node[draw,rounded corners,fill=usydred,text=white,thick,minimum width=2.5cm,minimum height=.8cm,right=1.2cm of avg] (pred) {Prediction};
+  \draw[->,thick] (t1.east)--(avg.west);
+  \draw[->,thick] (t2.east)--(avg.west);
+  \draw[->,thick] (t3.east)--(avg.west);
+  \draw[->,thick] (tdots.east)--(avg.west);
+  \draw[->,thick,usydred] (avg)--(pred);
+\end{tikzpicture}
+\end{center}
+\end{column}
+\end{columns}
+\takeaway{Random forests trade some simplicity for stronger and more stable prediction.}
+\end{frame}
+
+% 60
+\begin{frame}{Example: Random forest choice - classification probabilities}
+\small
+\begin{block}{A forest can output a probability vector}
+For classification, each tree votes for a class. The forest probability is the share of trees voting for each class.
+\end{block}
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+Tree votes & Coffee & Tea & Juice & No purchase \\
+\midrule
+Number of trees & 55 & 24 & 13 & 8 \\
+Forest probability & 0.55 & 0.24 & 0.13 & 0.08 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item These probabilities can be used for cost-sensitive decisions.
+  \item They can also be inputs to choice and assortment calculations.
+\end{itemize}
+\end{frame}
+
+% 61
+\begin{frame}{Example: Random forest choice - why random forests are useful}
+\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\linewidth}
+\begin{block}{Strengths}
+\begin{itemize}
+  \item Capture nonlinear effects without specifying a formula.
+  \item Handle interactions, such as price effects varying by customer segment.
+  \item Work well with many operational features.
+  \item Often strong as a baseline model.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.49\linewidth}
+\begin{block}{Limitations}
+\begin{itemize}
+  \item Less transparent than a single tree or linear model.
+  \item Can extrapolate poorly outside the range of past data.
+  \item Needs careful validation when used for decisions.
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\takeaway{Random forests are a practical middle ground: flexible, robust, and usually easier to use than very complex models.}
+\end{frame}
+
+% 62
+\begin{frame}{Example: Random forest choice - choice setup review}
+\small
+\begin{block}{Choice modelling predicts what a customer selects from an offered set}
+The firm controls the assortment shown to the customer, but the customer chooses one option or no purchase.
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\begin{block}{Inputs to a choice model}
+\begin{itemize}
+  \item Which products are offered.
+  \item Product features: price, brand, category.
+  \item Customer and context features.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.48\linewidth}
+\begin{block}{Outputs}
+\begin{itemize}
+  \item Probability of choosing each offered product.
+  \item Probability of no purchase.
+  \item These probabilities may feed assortment decisions.
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\takeaway{We only review the choice setup here; the focus is how a random forest can be used as an ML choice model.}
+\end{frame}
+
+% 63
+\begin{frame}{Example: Random forest choice - supervised classification}
+\small
+\begin{block}{The label is the option actually chosen}
+Each transaction can be treated as one supervised learning row.
+\end{block}
+\begin{center}
+\begin{tabularx}{.96\linewidth}{lX}
+\toprule
+Component & Choice-modelling interpretation \\
+\midrule
+Features $x$ & Customer context, product attributes, prices, and assortment representation \\
+Label $y$ & Chosen product, including a no-purchase class \\
+Prediction & Probability vector across all possible choices \\
+Training loss & Classification loss such as negative log-likelihood \\
+Business evaluation & Revenue, conversion, margin, substitution, service feasibility \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\takeaway{This is a multi-class classification problem where the classes are products plus no purchase.}
+\end{frame}
+
+% 64
+\begin{frame}{Example: Random forest choice - 0-1 assortment vector}
+\small
+\begin{block}{One direct ML representation}
+Create one binary feature for each product in the product universe.
+\end{block}
+\begin{center}
+\begin{tabular}{lcccccc}
+\toprule
+Assortment shown & Coffee & Tea & Juice & Muffin & Sandwich & Salad \\
+\midrule
+$S_1$ & 1 & 1 & 0 & 1 & 0 & 0 \\
+$S_2$ & 1 & 0 & 1 & 0 & 1 & 0 \\
+$S_3$ & 0 & 1 & 1 & 0 & 0 & 1 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item A 1 means the product is included in the assortment.
+  \item A 0 means the product is not available in that choice occasion.
+  \item The random forest can use this vector with customer, product, price, and context features.
+\end{itemize}
+\takeaway{The assortment itself becomes part of the input features.}
+\end{frame}
+
+% 65
+\begin{frame}{Example: Random forest choice - training and prediction}
+\small
+\begin{block}{Training and prediction}
+A random forest classifier learns from past choice occasions and outputs predicted choice probabilities.
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.52\linewidth}
+\begin{enumerate}
+  \item Build a training row for each choice occasion.
+  \item Encode the offered assortment, context, and prices as features.
+  \item Use the chosen product as the class label.
+  \item Train a random forest classifier using classification loss criteria inside the trees.
+  \item Predict probabilities for a new assortment and context.
+\end{enumerate}
+\end{column}
+\begin{column}{.44\linewidth}
+\fig{.95}{choice_pipeline_illustration.png}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 66
+\begin{frame}{Example: Random forest choice - input and output}
+\small
+\begin{block}{New choice occasion}
+A customer sees Coffee, Tea, and Muffin; Juice and Sandwich are not offered.
+\end{block}
+\begin{center}
+\begin{tabular}{lcccccc}
+\toprule
+Feature & Coffee & Tea & Juice & Muffin & Sandwich & Weekend \\
+\midrule
+Value & 1 & 1 & 0 & 1 & 0 & 1 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{block}{Random forest output}
+\begin{center}
+\begin{tabular}{lccccc}
+\toprule
+Class & Coffee & Tea & Muffin & No purchase & Other offered products \\
+\midrule
+Predicted probability & 0.42 & 0.18 & 0.25 & 0.15 & 0.00 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{block}
+\takeaway{Products not offered should receive zero choice probability in the decision calculation.}
+\end{frame}
+
+% 67
+\begin{frame}{Example: Random forest choice - assortment value}
+\small
+\begin{block}{Predicted choice probabilities can be converted into expected revenue}
+For a candidate assortment $S$,
+\[
+\widehat{R}(S)=\sum_{i\in S} r_i\,\widehat{P}(\text{choose }i \mid S,x),
+\]
+where $r_i$ is margin or revenue for product $i$.
+\end{block}
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+Product & Margin $r_i$ & Choice probability & Contribution \\
+\midrule
+Coffee & 4.00 & 0.42 & 1.68 \\
+Tea & 3.00 & 0.18 & 0.54 \\
+Muffin & 5.00 & 0.25 & 1.25 \\
+\midrule
+Expected revenue & & & 3.47 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\takeaway{The ML model supplies probabilities; OM supplies the value calculation and feasibility constraints.}
+\end{frame}
+
+% 68
+\begin{frame}{Example: Random forest choice - comparison with classical models}
+\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\linewidth}
+\begin{block}{Classical parametric choice models}
+\begin{itemize}
+  \item Specify a probability formula.
+  \item Coefficients have economic interpretations.
+  \item Often easier to use in optimisation.
+  \item Can be restrictive if behaviour is complex.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.49\linewidth}
+\begin{block}{Random forest choice models}
+\begin{itemize}
+  \item Learn flexible patterns from data.
+  \item Capture nonlinearities and interactions.
+  \item Less directly interpretable.
+  \item Need careful validation and feasibility checks.
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\takeaway{Random forest choice modelling is attractive when prediction accuracy and rich features matter, but it should not replace economic reasoning.}
+\end{frame}
+
+% 69
+\begin{frame}{Example: Random forest choice - validation checks}
+\small
+\begin{block}{A choice model should be validated on choice behaviour and on decision usefulness}
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\linewidth}
+\begin{block}{Prediction checks}
+\begin{itemize}
+  \item Does it predict held-out choices well?
+  \item Are no-purchase probabilities sensible?
+  \item Does performance hold across customer groups and contexts?
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.49\linewidth}
+\begin{block}{Decision checks}
+\begin{itemize}
+  \item Do recommended assortments satisfy capacity and supply constraints?
+  \item Are predicted substitution patterns plausible?
+  \item Are recommendations stable under small data changes?
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\takeaway{Flexible ML choice models require stronger validation because they can learn patterns that are predictive but operationally misleading.}
+\end{frame}
+
+% 70
+\section{Example: Demand forecasting}
+
+% 71
+\begin{frame}{Example: Demand forecasting - supervised regression}
+\small
+\begin{block}{Many OM planning problems start with demand prediction}
+Demand forecasts support purchasing, workforce planning, production planning, and capacity allocation.
+\end{block}
+\begin{center}
+\begin{tabularx}{.95\linewidth}{lX}
+\toprule
+Component & Demand forecasting example \\
+\midrule
+Features & Product, store, price, promotion, calendar, weather, recent sales \\
+Target & Future demand over a chosen horizon \\
+Model output & Point forecast, or multiple quantiles for risk-sensitive decisions \\
+Business evaluation & Service level, stockout cost, waste, capacity utilisation \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\takeaway{Forecasting is most useful when its horizon, features, and evaluation metric match the downstream operational decision.}
+\end{frame}
+
+% 72
+\section{Deployment and wrap-up}
+\begin{frame}{Task: Deployment - monitor models in operations}
+\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\linewidth}
+\begin{block}{Why monitoring matters}
+Operational systems change. A model trained last semester may face new products, new customers, new pricing, and new constraints.
+\end{block}
+\begin{itemize}
+  \item Track prediction performance over time.
+  \item Track business outcomes, not only statistical metrics.
+  \item Watch for data drift and process changes.
+  \item Decide when to retrain or redesign.
+\end{itemize}
+\end{column}
+\begin{column}{.48\linewidth}
+\fig{.95}{fig_drift_monitoring.png}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 73
+\begin{frame}{Task: Map analytics roles in OM}
+\small
+\begin{center}
+\begin{tabularx}{.96\linewidth}{lX}
+\toprule
+Role & Main question \\
+\midrule
+Descriptive analytics & What happened in the operation? \\
+Predictive analytics & What is likely to happen next? \\
+Decision analytics & What action should we take given predictions, costs, and constraints? \\
+Causal analytics & What will happen if we intervene and change the system? \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\begin{block}{Where ML fits}
+Most ML tools in this session are predictive tools. They become OM tools when connected to decision logic and operational constraints.
+\end{block}
+\end{frame}
+
+% 74
+\begin{frame}{Closing takeaways}
+\small
+\begin{enumerate}
+  \item Supervised learning learns from feature-label examples and aims to generalise to future cases.
+  \item Training requires a model class, loss function, and optimisation method.
+  \item Good ML workflow controls overfitting through feature discipline, validation, tuning, and final testing.
+  \item Classification probabilities are especially useful in OM because costs and actions can be attached to them.
+  \item In newsvendor problems, ML can learn demand quantiles directly from features.
+  \item In choice modelling, random forests can formulate assortment-based choice prediction as supervised classification.
+\end{enumerate}
+\eqbox{Use ML as a disciplined prediction layer inside an operations decision process.}
+\end{frame}
+
+% 75
+\begin{frame}{Selected references for further reading}
+\small
+\begin{itemize}
+  \item Ban, G.-Y. and Rudin, C. (2019). \emph{The Big Data Newsvendor: Practical Insights from Machine Learning}. Operations Research.
+  \item Breiman, L. (2001). \emph{Random Forests}. Machine Learning.
+  \item Hastie, T., Tibshirani, R. and Friedman, J. (2009). \emph{The Elements of Statistical Learning}.
+  \item Koenker, R. and Bassett, G. (1978). \emph{Regression Quantiles}. Econometrica.
+  \item Train, K. (2009). \emph{Discrete Choice Methods with Simulation}.
+\end{itemize}
+\begin{block}{Suggested review after the session}
+Revisit the supervised learning workflow, the cost-sensitive threshold calculation, the quantile interpretation, and the random forest choice classification formulation.
+\end{block}
+\end{frame}
+
+\end{document}

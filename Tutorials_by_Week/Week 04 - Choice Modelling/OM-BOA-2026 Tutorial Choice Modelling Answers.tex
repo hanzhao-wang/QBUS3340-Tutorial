@@ -1,0 +1,214 @@
+\documentclass[11pt]{article}
+
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlist[enumerate]{leftmargin=1.7em,itemsep=0.45em}
+
+\title{\textbf{QBUS3340 Operations Management}\\Tutorial: Choice Modelling Answers}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{Question 1: MNL choice probabilities and no-purchase}
+
+\begin{enumerate}[label=(\alph*)]
+\item For $S_1=\{\text{Latte},\text{Cold brew},\text{Frappe}\}$,
+\[
+v_0+\sum_{j\in S_1}v_j=1+1.4+1.1+0.8=4.3.
+\]
+Therefore
+\[
+\begin{array}{ll}
+P_{\text{Latte}}=1.4/4.3=0.326, &
+P_{\text{Cold brew}}=1.1/4.3=0.256,\\
+P_{\text{Frappe}}=0.8/4.3=0.186, &
+P_0=1/4.3=0.233.
+\end{array}
+\]
+
+\item The expected margin per visitor is
+\[
+R(S_1)=3.10(0.326)+2.80(0.256)+3.40(0.186)=2.358.
+\]
+Equivalently,
+\[
+R(S_1)=\frac{3.10(1.4)+2.80(1.1)+3.40(0.8)}{4.3}
+=\frac{10.14}{4.3}=2.358.
+\]
+
+\item For $S_2=\{\text{Espresso},\text{Latte},\text{Cold brew}\}$,
+\[
+v_0+\sum_{j\in S_2}v_j=1+0.7+1.4+1.1=4.2.
+\]
+Thus
+\[
+P_{\text{Espresso}}=0.167,\quad
+P_{\text{Latte}}=0.333,\quad
+P_{\text{Cold brew}}=0.262,\quad
+P_0=0.238.
+\]
+The expected margin is
+\[
+R(S_2)=\frac{2.40(0.7)+3.10(1.4)+2.80(1.1)}{4.2}
+=\frac{9.10}{4.2}=2.167.
+\]
+
+\item $S_1$ has the higher expected margin: $2.358$ compared with $2.167$. Item margins alone are insufficient because each product also changes the total attraction and therefore the probability assigned to every other product and to no-purchase.
+
+\item Purchase-only data would miss the size of the no-purchase option. This would make it difficult to estimate conversion, substitution to no-purchase, and the effect of removing or adding products.
+\end{enumerate}
+
+\section*{Question 2: Interpreting the IIA property}
+
+\begin{enumerate}[label=(\alph*)]
+\item For $S=\{\text{Latte},\text{Cold brew},\text{Tea}\}$,
+\[
+v_0+\sum_{j\in S}v_j=1+1.4+1.1+0.9=4.4.
+\]
+Hence
+\[
+P_{\text{Latte}}=\frac{1.4}{4.4}=0.318,\qquad
+P_{\text{Cold brew}}=\frac{1.1}{4.4}=0.250.
+\]
+
+\item
+\[
+\frac{P_{\text{Latte}}}{P_{\text{Cold brew}}}
+=\frac{1.4/4.4}{1.1/4.4}
+=\frac{1.4}{1.1}=1.273.
+\]
+
+\item For
+\[
+S'=\{\text{Latte},\text{Iced Latte},\text{Cold brew},\text{Tea}\},
+\]
+the denominator is
+\[
+1+1.4+1.3+1.1+0.9=5.7.
+\]
+Therefore
+\[
+P_{\text{Latte}}=\frac{1.4}{5.7}=0.246,\qquad
+P_{\text{Cold brew}}=\frac{1.1}{5.7}=0.193.
+\]
+The odds ratio remains
+\[
+\frac{0.246}{0.193}=1.273=\frac{1.4}{1.1}.
+\]
+
+\item The unchanged ratio is convenient because adding another alternative does not change pairwise odds. It may be unrealistic because Iced Latte is likely to draw disproportionately from Latte rather than from Cold brew or Tea.
+
+\item Examples include soft drinks with close brand substitutes, airline fare classes, phone plans, streaming subscriptions, or restaurant menu items where two options are almost identical.
+\end{enumerate}
+
+\section*{Question 3: Customer heterogeneity with a two-segment MNL}
+
+\begin{enumerate}[label=(\alph*)]
+\item For the Budget segment, the denominator is
+\[
+1.2+1.4+0.8+0.3=3.7.
+\]
+Thus
+\[
+P_{\text{Espresso}}=0.378,\quad
+P_{\text{Latte}}=0.216,\quad
+P_{\text{Frappe}}=0.081,\quad
+P_0=0.324.
+\]
+
+\item For the Treat-seeking segment, the denominator is
+\[
+0.8+0.4+1.3+1.6=4.1.
+\]
+Thus
+\[
+P_{\text{Espresso}}=0.098,\quad
+P_{\text{Latte}}=0.317,\quad
+P_{\text{Frappe}}=0.390,\quad
+P_0=0.195.
+\]
+
+\item The market-level probabilities are weighted averages:
+\[
+P_i=0.6P_{i,\text{Budget}}+0.4P_{i,\text{Treat}}.
+\]
+Hence
+\[
+\begin{array}{lcl}
+P_{\text{Espresso}}&=&0.6(0.378)+0.4(0.098)=0.266,\\
+P_{\text{Latte}}&=&0.6(0.216)+0.4(0.317)=0.257,\\
+P_{\text{Frappe}}&=&0.6(0.081)+0.4(0.390)=0.205,\\
+P_0&=&0.6(0.324)+0.4(0.195)=0.273.
+\end{array}
+\]
+
+\item A single average-customer model can hide the fact that Frappe is highly attractive to one segment and weak for another. If the treat-seeking segment is profitable or strategically important, averaging may understate the value of Frappe. If that segment is smaller than estimated, averaging may overstate it.
+
+\item Useful data include the offered set, chosen option, no-purchase observations, prices, promotions, stock availability, product features, timing, channel, and customer features when available.
+\end{enumerate}
+
+\section*{Question 4: Ranking-based choice}
+
+\begin{enumerate}[label=(\alph*)]
+\item For $S_1=\{\text{Latte},\text{Cold brew},\text{Frappe}\}$:
+
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+Type & Share & Choice \\
+\midrule
+Coffee lover & 40\% & Latte \\
+Iced drinker & 35\% & Cold brew \\
+Price-sensitive & 25\% & No-purchase \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Therefore
+\[
+P_{\text{Latte}}=40\%,\quad
+P_{\text{Cold brew}}=35\%,\quad
+P_{\text{Frappe}}=0\%,\quad
+P_0=25\%.
+\]
+
+\item For $S_2=\{\text{Espresso},\text{Frappe}\}$:
+
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+Type & Share & Choice \\
+\midrule
+Coffee lover & 40\% & Espresso \\
+Iced drinker & 35\% & Frappe \\
+Price-sensitive & 25\% & Espresso \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Therefore
+\[
+P_{\text{Espresso}}=65\%,\quad
+P_{\text{Frappe}}=35\%,\quad
+P_0=0\%.
+\]
+
+\item In $S_1$, Frappe receives zero demand even though it is offered. In $S_2$, both offered products receive positive demand. Zero demand does not mean the product is never liked; it can mean another available option is ranked above it by every customer type.
+
+\item MNL is usually easier to optimize because it has a closed-form probability formula and special structure. Ranking-based models can represent no-purchase thresholds more naturally because $0$ can appear at different places in different customer rankings.
+
+\item The firm should validate the model because a good in-sample fit may not predict future choices, and because a small probability error can produce a poor assortment recommendation. Validation should also check no-purchase, stockouts, substitution patterns, and business feasibility.
+\end{enumerate}
+
+\end{document}
