@@ -17,6 +17,14 @@ __pycache__/
 # Temporary Office files
 ~$*
 
+# Non-coding teaching artefacts
+*.docx
+*.pptx
+*.pdf
+*.xlsx
+*.xls
+*.tex
+
 # LaTeX build artefacts
 *.aux
 *.bbl

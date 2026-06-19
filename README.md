@@ -1,13 +1,13 @@
-# QBUS3340 Tutorial Materials
+# QBUS3340 Coding Tutorial Materials
 
-This repository contains tutorial materials for QBUS3340 operations analytics topics, including Python notebooks, operations management tutorial documents, slides, and supporting spreadsheets.
+This repository contains the Python/Jupyter notebook tutorials for QBUS3340 coding-based tutorial activities.
 
 ## Repository Structure
 
-- `tutorial_notebooks/`: Python notebook tutorials and environment setup files.
-- `Tutorials_by_Week/`: tutorial files grouped by topic.
-- `*.tex` and `*.pdf`: lecture and tutorial source files and compiled outputs.
-- `*.pptx`, `*.docx`, `*.xlsx`: existing teaching materials and supporting files.
+- `tutorial_notebooks/`: notebook tutorials and setup files.
+- `tutorial_notebooks/requirements.txt`: Python packages used by the notebooks.
+- `tutorial_notebooks/00_python_vscode_setup.md`: step-by-step VS Code and Python setup guide.
+- `tutorial_notebooks/00_environment_check.ipynb`: setup check notebook.
 
 The main notebook tutorials are:
 
@@ -215,4 +215,3 @@ print(sys.executable)
 ```
 
 The printed path should include `.venv`.
-
